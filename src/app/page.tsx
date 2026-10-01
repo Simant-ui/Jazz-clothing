@@ -209,6 +209,16 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
+
+          <div className="mt-8 sm:mt-10 text-center">
+            <Link
+              href="/categories"
+              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-white hover:bg-pink-50 text-pink-700 hover:text-pink-800 font-semibold text-sm border-2 border-pink-200 hover:border-pink-300 transition-all shadow-sm hover:shadow-md hover:scale-105 active:scale-95"
+            >
+              <span>View All Categories</span>
+              <ArrowRight className="w-4 h-4 text-pink-600" />
+            </Link>
+          </div>
         </section>
       )}
 
