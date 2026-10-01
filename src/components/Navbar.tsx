@@ -124,7 +124,16 @@ export function Navbar() {
             </nav>
 
             {/* Right Action Icons */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                href="/products"
+                className="p-2.5 rounded-full text-stone-600 hover:text-pink-600 hover:bg-pink-50 border border-transparent hover:border-pink-200 transition-all duration-200 hover:scale-105 active:scale-95"
+                title="Search products"
+                aria-label="Search products"
+              >
+                <Search className="w-5 h-5" />
+              </Link>
+
               <Link
                 href="/track"
                 className="sm:hidden p-2 text-stone-600 hover:text-pink-600 hover:bg-pink-50 rounded-full transition"
