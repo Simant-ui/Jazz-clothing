@@ -421,10 +421,10 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Detailed Street Address */}
+              {/* Delivery Address */}
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                  Detailed Street / Landmark Address *
+                  Address *
                 </label>
                 <textarea
                   rows={3}
