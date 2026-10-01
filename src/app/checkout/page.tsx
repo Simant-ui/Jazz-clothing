@@ -69,6 +69,7 @@ export default function CheckoutPage() {
   const [qrExpired, setQrExpired] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(QR_VALIDITY_SECONDS);
   const [merchantCode, setMerchantCode] = useState("");
+  const [lastWsMessage, setLastWsMessage] = useState("");
   const [wsState, setWsState] = useState<"none" | "connecting" | "open" | "closed">("none");
 
   const [fonepayEnabled, setFonepayEnabled] = useState(true);
@@ -122,6 +123,7 @@ export default function CheckoutPage() {
 
   // Asks the backend for a Fonepay QR + websocket URL and opens the payment modal.
   const startFonepayPayment = async () => {
+    console.log("[Fonepay] Requesting QR for NPR", grandTotal);
     setIsSubmitting(true);
     setQrError("");
     try {
@@ -134,11 +136,21 @@ export default function CheckoutPage() {
         }),
       });
       const data = await res.json();
+      console.log("[Fonepay] Initiate response:", {
+        ok: res.ok,
+        success: data.success,
+        hasQr: !!data.qrString,
+        websocketUrl: data.websocketUrl ?? null,
+        merchantCode: data.merchantCode,
+        isSimulated: data.isSimulated,
+        error: data.error,
+      });
       if (data.success && data.qrString) {
         closeSocket();
         orderPlacedRef.current = false;
         setPaymentVerified(false);
         setQrScanned(false);
+        setLastWsMessage("");
         setQrExpired(false);
         setSecondsLeft(QR_VALIDITY_SECONDS);
         setQrString(data.qrString);
@@ -197,6 +209,7 @@ export default function CheckoutPage() {
         if (s <= 1) {
           clearInterval(timer);
           closeSocket();
+          console.log("[Fonepay] QR expired after", QR_VALIDITY_SECONDS, "seconds");
           setQrExpired(true);
           return 0;
         }
@@ -209,6 +222,7 @@ export default function CheckoutPage() {
   // Backend asks Fonepay whether the PRN is paid; if so, place the order.
   const verifyPayment = async (token: string, silent = false) => {
     if (orderPlacedRef.current) return;
+    console.log(`[Fonepay] Verify request (${silent ? "background poll" : "manual / websocket"})`);
     if (!silent) {
       setIsCheckingPayment(true);
       setQrError("");
@@ -220,11 +234,13 @@ export default function CheckoutPage() {
         body: JSON.stringify({ paymentToken: token }),
       });
       const data = await res.json();
+      console.log("[Fonepay] Verify response:", { ok: res.ok, ...data });
       if (data.success && data.paymentStatus === "success") {
         if (orderPlacedRef.current) return;
         orderPlacedRef.current = true;
         closeSocket();
         setPaymentVerified(true);
+        console.log("[Fonepay] Payment confirmed by backend, placing order");
         submitOrderToDatabase(token);
       } else if (silent) {
         // background check: stay quiet until paid
@@ -252,6 +268,7 @@ export default function CheckoutPage() {
       };
       socket.onmessage = (event) => {
         console.log("[Fonepay] WS message:", event.data);
+        setLastWsMessage(String(event.data).slice(0, 400));
         try {
           const msg = JSON.parse(event.data);
           let status = msg;
@@ -262,13 +279,27 @@ export default function CheckoutPage() {
               status = msg;
             }
           }
-          if (status.qrVerified === true || status.scanned === true) setQrScanned(true);
+          console.log("[Fonepay] WS parsed status:", status);
+          const isTrue = (v: unknown) => v === true || String(v).toLowerCase() === "true";
+          const scanText = `${status.message ?? ""} ${status.status ?? ""} ${status.transactionStatus ?? ""}`;
+          if (
+            isTrue(status.qrVerified) ||
+            isTrue(status.scanned) ||
+            isTrue(status.isScanned) ||
+            (/scan|verified/i.test(scanText) && !/fail|invalid|error/i.test(scanText))
+          ) {
+            console.log("[Fonepay] Detected: QR scanned");
+            setQrScanned(true);
+          }
           const paid =
             status.paymentSuccess === true ||
             String(status.status ?? "").toLowerCase() === "success" ||
             status.paymentStatus === "SUCCESS";
           // Don't trust the socket alone: the backend re-verifies with Fonepay.
-          if (paid) verifyPayment(token);
+          if (paid) {
+            console.log("[Fonepay] Detected: payment success on websocket, verifying with backend");
+            verifyPayment(token);
+          }
         } catch (e) {
           console.error("[Fonepay] WS message parse error", e);
         }
@@ -329,6 +360,7 @@ export default function CheckoutPage() {
       });
 
       const data = await res.json();
+      console.log("[Order] Create response:", { ok: res.ok, success: data.success, orderId: data.orderId, error: data.error });
       if (data.success && data.orderId) {
         clearCart();
         router.push(`/track/${data.orderId}?success=true`);
@@ -862,6 +894,9 @@ export default function CheckoutPage() {
                     </span>
                   )}
                 </div>
+                {process.env.NODE_ENV !== "production" && lastWsMessage && (
+                  <p className="mt-1 text-[9px] font-mono text-slate-400 break-all">WS: {lastWsMessage}</p>
+                )}
                 {!paymentVerified && !qrExpired && (
                   <p className="mt-1 text-[10px] text-slate-400">
                     {wsState === "open"
