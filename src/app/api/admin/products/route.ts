@@ -1,8 +1,41 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const limitParam = searchParams.get("limit");
+
+    // Paginated + searchable mode (used by the admin products table)
+    if (limitParam) {
+      const limit = Math.min(Math.max(Number(limitParam) || 10, 1), 50);
+      const offset = Math.max(Number(searchParams.get("offset")) || 0, 0);
+      const search = (searchParams.get("search") || "").trim();
+
+      const where = search
+        ? {
+            OR: [
+              { name: { contains: search } },
+              { sku: { contains: search } },
+              { category: { name: { contains: search } } },
+            ],
+          }
+        : {};
+
+      const [items, total] = await Promise.all([
+        prisma.product.findMany({
+          where,
+          include: { category: true },
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: offset,
+          take: limit,
+        }),
+        prisma.product.count({ where }),
+      ]);
+
+      return NextResponse.json({ items, total, hasMore: offset + items.length < total });
+    }
+
     const products = await prisma.product.findMany({
       include: {
         category: true,

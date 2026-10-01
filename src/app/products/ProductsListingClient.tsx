@@ -1,16 +1,17 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ProductCard, ProductData } from "@/components/ProductCard";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { useInfiniteScroll, ScrollSentinel } from "@/lib/useInfiniteScroll";
 import {
   Search,
   SlidersHorizontal,
   X,
   RotateCcw,
   Sparkles,
-  ArrowUpDown,
   Tag,
   Check,
 } from "lucide-react";
@@ -148,6 +149,8 @@ export function ProductsListingClient({
       });
   }, [initialProducts, selectedCategory, searchQuery, sortOption, minPrice, maxPrice]);
 
+  const { visible: visibleProducts, hasMore, sentinelRef } = useInfiniteScroll(filteredProducts, 9);
+
   // Shared Filter UI Controls
   const renderFilterControls = (isMobile = false) => (
     <div className="space-y-6">
@@ -159,34 +162,6 @@ export function ProductsListingClient({
         </label>
 
         <div className="space-y-1">
-          {/* All Categories Option */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory("all");
-              if (isMobile) setIsMobileFilterOpen(false);
-            }}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-              selectedCategory === "all"
-                ? "bg-pink-600 text-white shadow-xs font-semibold"
-                : "text-stone-700 hover:bg-pink-50/70 hover:text-pink-700"
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              {selectedCategory === "all" && <Check className="w-3.5 h-3.5" />}
-              All Categories
-            </span>
-            <span
-              className={`text-[11px] px-2 py-0.5 rounded-full ${
-                selectedCategory === "all"
-                  ? "bg-white/20 text-white"
-                  : "bg-stone-100 text-stone-500"
-              }`}
-            >
-              {initialProducts.length}
-            </span>
-          </button>
-
           {/* Individual Categories */}
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.slug;
@@ -195,7 +170,7 @@ export function ProductsListingClient({
                 key={cat.id}
                 type="button"
                 onClick={() => {
-                  setSelectedCategory(cat.slug);
+                  setSelectedCategory(isSelected ? "all" : cat.slug);
                   if (isMobile) setIsMobileFilterOpen(false);
                 }}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
@@ -234,87 +209,36 @@ export function ProductsListingClient({
           </span>
         </div>
 
-        {/* Price Inputs */}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <span className="text-[10px] text-stone-500 block mb-1">Min Price</span>
-            <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
-                Rs.
-              </span>
-              <input
-                type="number"
-                min={minCatalogPrice}
-                max={maxPrice}
-                value={minPrice}
-                onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
-                className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-pink-500 focus:bg-white"
-              />
-            </div>
-          </div>
-
-          <div>
-            <span className="text-[10px] text-stone-500 block mb-1">Max Price</span>
-            <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
-                Rs.
-              </span>
-              <input
-                type="number"
-                min={minPrice}
-                max={maxCatalogPrice * 2}
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Math.max(minPrice, Number(e.target.value)))}
-                className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-pink-500 focus:bg-white"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Price Presets */}
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMinPrice(minCatalogPrice);
-              setMaxPrice(2500);
+        {/* Price Range Slider */}
+        <div className="relative h-5 mt-2 mx-1">
+          <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-1 rounded-full bg-stone-200" />
+          <div
+            className="absolute top-1/2 -translate-y-1/2 h-1 rounded-full bg-pink-500"
+            style={{
+              left: `${((minPrice - minCatalogPrice) / Math.max(1, maxCatalogPrice - minCatalogPrice)) * 100}%`,
+              right: `${100 - ((maxPrice - minCatalogPrice) / Math.max(1, maxCatalogPrice - minCatalogPrice)) * 100}%`,
             }}
-            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-              minPrice === minCatalogPrice && maxPrice === 2500
-                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                : "border-stone-200 text-stone-600 hover:bg-pink-50"
-            }`}
-          >
-            Under Rs. 2.5k
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPrice(2500);
-              setMaxPrice(4000);
-            }}
-            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-              minPrice === 2500 && maxPrice === 4000
-                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                : "border-stone-200 text-stone-600 hover:bg-pink-50"
-            }`}
-          >
-            Rs. 2.5k - 4k
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPrice(4000);
-              setMaxPrice(maxCatalogPrice);
-            }}
-            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-              minPrice === 4000 && maxPrice === maxCatalogPrice
-                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                : "border-stone-200 text-stone-600 hover:bg-pink-50"
-            }`}
-          >
-            Above Rs. 4k
-          </button>
+          />
+          <input
+            type="range"
+            aria-label="Minimum price"
+            min={minCatalogPrice}
+            max={maxCatalogPrice}
+            step={100}
+            value={minPrice}
+            onChange={(e) => setMinPrice(Math.min(Number(e.target.value), maxPrice))}
+            className="absolute inset-0 w-full h-5 appearance-none bg-transparent pointer-events-none focus:outline-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-pink-600 [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-pink-600 [&::-moz-range-thumb]:cursor-pointer"
+          />
+          <input
+            type="range"
+            aria-label="Maximum price"
+            min={minCatalogPrice}
+            max={maxCatalogPrice}
+            step={100}
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(Math.max(Number(e.target.value), minPrice))}
+            className="absolute inset-0 w-full h-5 appearance-none bg-transparent pointer-events-none focus:outline-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-pink-600 [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:cursor-pointer [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-pink-600 [&::-moz-range-thumb]:cursor-pointer"
+          />
         </div>
       </div>
     </div>
@@ -459,86 +383,34 @@ export function ProductsListingClient({
                 </button>
 
                 {/* Sort Dropdown */}
-                <div className="relative">
-                  <select
-                    value={sortOption}
-                    onChange={(e) => setSortOption(e.target.value)}
-                    className="appearance-none bg-stone-50 hover:bg-stone-100/70 border border-stone-200 text-stone-800 text-xs font-medium py-2.5 pl-3.5 pr-8 rounded-2xl focus:bg-white focus:border-pink-500 focus:outline-none transition cursor-pointer"
-                  >
-                    <option value="recommended">Recommended</option>
-                    <option value="a-z">A to Z</option>
-                    <option value="z-a">Z to A</option>
-                    <option value="low-to-high">Price: Low to High</option>
-                    <option value="high-to-low">Price: High to Low</option>
-                  </select>
-                  <ArrowUpDown className="w-3.5 h-3.5 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <Select
+                  value={sortOption}
+                  onChange={setSortOption}
+                  className="min-w-44"
+                  buttonClassName="bg-stone-50 hover:bg-stone-100/70 border-stone-200 text-xs font-medium py-2.5 px-3.5 rounded-2xl"
+                  options={[
+                    { value: "recommended", label: "Recommended" },
+                    { value: "a-z", label: "A to Z" },
+                    { value: "z-a", label: "Z to A" },
+                    { value: "low-to-high", label: "Price: Low to High" },
+                    { value: "high-to-low", label: "Price: High to Low" },
+                  ]}
+                />
               </div>
             </div>
 
-            {/* Active Filter Chips & Result Counter */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 text-xs text-stone-600">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-stone-800">
-                  Showing {filteredProducts.length} {filteredProducts.length === 1 ? "piece" : "pieces"}
-                </span>
-
-                {selectedCategory !== "all" && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-medium text-[11px]">
-                    Category:{" "}
-                    {categories.find((c) => c.slug === selectedCategory)?.name || selectedCategory}
-                    <button
-                      onClick={() => setSelectedCategory("all")}
-                      className="hover:text-pink-900 ml-0.5"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-
-                {searchQuery.trim() && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-medium text-[11px]">
-                    Search: "{searchQuery}"
-                    <button onClick={() => setSearchQuery("")} className="hover:text-pink-900 ml-0.5">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-
-                {(minPrice > minCatalogPrice || maxPrice < maxCatalogPrice) && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-medium text-[11px]">
-                    Price: Rs. {minPrice.toLocaleString()} - {maxPrice.toLocaleString()}
-                    <button
-                      onClick={() => {
-                        setMinPrice(minCatalogPrice);
-                        setMaxPrice(maxCatalogPrice);
-                      }}
-                      className="hover:text-pink-900 ml-0.5"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                )}
-              </div>
-
-              {isFiltered && (
-                <button
-                  onClick={handleResetFilters}
-                  className="text-pink-600 hover:text-pink-700 font-semibold text-[11px] underline underline-offset-2"
-                >
-                  Clear all filters
-                </button>
-              )}
-            </div>
           </div>
 
           {/* ===================== PRODUCT GRID ===================== */}
           {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+                {visibleProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              <ScrollSentinel sentinelRef={sentinelRef} hasMore={hasMore} />
+            </>
           ) : (
             /* Empty State */
             <div className="bg-white rounded-3xl border border-pink-100 p-12 text-center space-y-4 shadow-xs">

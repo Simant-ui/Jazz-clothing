@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { ProductData } from "@/components/ProductCard";
 import type { Metadata } from "next";
+import { SITE_URL, SITE_NAME } from "@/lib/site";
 
 export const revalidate = 0;
 
@@ -14,15 +15,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const product = await prisma.product.findUnique({
     where: { slug },
-    select: { name: true, description: true },
+    select: { name: true, description: true, colors: true },
   });
 
-  if (!product) return { title: "Product Not Found | Daisy Hub" };
+  if (!product) return { title: "Product Not Found | Daisy Hub", robots: { index: false } };
+
+  const title = `${product.name} | Daisy Hub Ladies Couture`;
+  const description = product.description.slice(0, 160);
+  const images = productImages(product.colors).slice(0, 4);
 
   return {
-    title: `${product.name} | Daisy Hub Ladies Couture`,
-    description: product.description.slice(0, 160),
+    title,
+    description,
+    alternates: { canonical: `/product/${slug}` },
+    openGraph: { type: "website", title, description, url: `/product/${slug}`, images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
+}
+
+function productImages(colors: unknown): string[] {
+  if (!Array.isArray(colors)) return [];
+  return colors.flatMap((c) => (Array.isArray(c?.images) ? c.images : [])).filter(Boolean);
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
@@ -82,5 +95,29 @@ export default async function ProductDetailPage({ params }: PageProps) {
     category: p.category,
   }));
 
-  return <ProductDetailClient product={productData} relatedProducts={relatedData} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    sku: product.sku,
+    image: productImages(product.colors).map((u) => new URL(u, SITE_URL).toString()),
+    category: product.category.name,
+    brand: { "@type": "Brand", name: SITE_NAME },
+    offers: {
+      "@type": "Offer",
+      url: `${SITE_URL}/product/${product.slug}`,
+      priceCurrency: "NPR",
+      price: Number(product.offerPrice ?? product.price),
+      availability:
+        product.quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <ProductDetailClient product={productData} relatedProducts={relatedData} />
+    </>
+  );
 }

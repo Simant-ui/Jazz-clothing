@@ -1,15 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pageParams } from "@/lib/pagination";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const page = pageParams(req);
+    const include = { _count: { select: { products: true } } };
+    if (page) {
+      const where = page.search
+        ? { OR: [{ name: { contains: page.search } }, { slug: { contains: page.search } }] }
+        : {};
+      const [items, total] = await Promise.all([
+        prisma.productCategory.findMany({
+          where,
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          skip: page.offset,
+          take: page.limit,
+          include,
+        }),
+        prisma.productCategory.count({ where }),
+      ]);
+      return NextResponse.json({ items, total, hasMore: page.offset + items.length < total });
+    }
+
     const categories = await prisma.productCategory.findMany({
       orderBy: { createdAt: "asc" },
-      include: {
-        _count: {
-          select: { products: true },
-        },
-      },
+      include,
     });
     return NextResponse.json(categories);
   } catch (error: any) {

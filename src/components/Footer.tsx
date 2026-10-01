@@ -1,7 +1,16 @@
 import Link from "next/link";
-import { Sparkles, Heart, ShieldCheck, Truck, RotateCcw, Phone, Mail, MapPin } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { Sparkles, ShieldCheck, Truck, RotateCcw, Phone, Mail, MapPin, Banknote } from "lucide-react";
 
-export function Footer() {
+export async function Footer() {
+  const categories = await prisma.productCategory
+    .findMany({
+      where: { showOnHomepage: true },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, slug: true },
+    })
+    .catch(() => []);
+
   return (
     <footer className="bg-stone-900 text-stone-300 pt-16 pb-12 border-t border-pink-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -51,10 +60,6 @@ export function Footer() {
             <p className="text-sm text-stone-400 leading-relaxed">
               Curating elevated aesthetics, graceful silhouettes, and modern ladies wear designed for effortless everyday luxury.
             </p>
-            <div className="flex items-center gap-2 text-xs text-pink-400 font-medium pt-2">
-              <Heart className="w-4 h-4 text-pink-500 fill-pink-500" />
-              <span>Crafted with love for modern women</span>
-            </div>
           </div>
 
           {/* Quick Links */}
@@ -63,18 +68,11 @@ export function Footer() {
               Shop Categories
             </h3>
             <ul className="space-y-2 text-sm text-stone-400">
-              <li>
-                <Link href="/category/dresses" className="hover:text-pink-400 transition">Dresses & Gowns</Link>
-              </li>
-              <li>
-                <Link href="/category/coord-sets" className="hover:text-pink-400 transition">Co-ord Sets</Link>
-              </li>
-              <li>
-                <Link href="/category/tops-shirts" className="hover:text-pink-400 transition">Tops & Blouses</Link>
-              </li>
-              <li>
-                <Link href="/category/bottoms-pants" className="hover:text-pink-400 transition">Pants & Trousers</Link>
-              </li>
+              {categories.map((cat) => (
+                <li key={cat.id}>
+                  <Link href={`/category/${cat.slug}`} className="hover:text-pink-400 transition">{cat.name}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -88,13 +86,13 @@ export function Footer() {
                 <Link href="/track" className="hover:text-pink-400 transition">Track Your Order</Link>
               </li>
               <li>
-                <Link href="/checkout" className="hover:text-pink-400 transition">Checkout & Delivery</Link>
+                <Link href="/about" className="hover:text-pink-400 transition">About Us</Link>
               </li>
               <li>
-                <a href="#delivery-info" className="hover:text-pink-400 transition">Shipping Policy</a>
+                <Link href="/contact" className="hover:text-pink-400 transition">Contact Us</Link>
               </li>
               <li>
-                <a href="#terms" className="hover:text-pink-400 transition">Terms & Returns</a>
+                <Link href="/terms" className="hover:text-pink-400 transition">Terms & Conditions</Link>
               </li>
             </ul>
           </div>
@@ -123,12 +121,18 @@ export function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-4">
-          <p>© {new Date().getFullYear()} Daisy Hub. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <span className="text-pink-400/80">Fonepay Accepted</span>
-            <span>Cash on Delivery</span>
-            <span>Nepal Nationwide Delivery</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <span className="text-stone-400 font-medium">Payments Accepted:</span>
+            <span className="flex items-center gap-2 bg-white rounded-lg px-3 py-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/fonepaylogo.png" alt="Fonepay" className="h-5 w-auto" />
+            </span>
+            <span className="flex items-center gap-1.5 bg-stone-800 border border-stone-700 rounded-lg px-3 py-1.5 text-stone-200 font-medium">
+              <Banknote className="w-4 h-4 text-pink-400" />
+              Cash on Delivery
+            </span>
           </div>
+          <p>© {new Date().getFullYear()} Daisy Hub. All rights reserved.</p>
         </div>
       </div>
     </footer>

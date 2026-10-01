@@ -1,8 +1,33 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { pageParams } from "@/lib/pagination";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const page = pageParams(req);
+    if (page) {
+      const where: any = {};
+      if (page.status !== "all") where.orderStatus = page.status;
+      if (page.search) {
+        where.OR = [
+          { orderId: { contains: page.search } },
+          { customerName: { contains: page.search } },
+          { phoneNumber: { contains: page.search } },
+          { email: { contains: page.search } },
+        ];
+      }
+      const [items, total] = await Promise.all([
+        prisma.order.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: page.offset,
+          take: page.limit,
+        }),
+        prisma.order.count({ where }),
+      ]);
+      return NextResponse.json({ items, total, hasMore: page.offset + items.length < total });
+    }
+
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: "desc" },
     });

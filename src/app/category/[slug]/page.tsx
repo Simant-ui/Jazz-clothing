@@ -3,12 +3,32 @@ import { prisma } from "@/lib/prisma";
 import { ProductCard, ProductData } from "@/components/ProductCard";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Sparkles } from "lucide-react";
 
 export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await prisma.productCategory.findUnique({
+    where: { slug },
+    select: { name: true, image: true },
+  });
+  if (!category) return { title: "Category Not Found | Daisy Hub", robots: { index: false } };
+
+  const title = `${category.name} | Shop Online in Nepal | Daisy Hub`;
+  const description = `Shop ${category.name} at Daisy Hub. Fast delivery across Nepal, Fonepay and cash on delivery.`;
+  const images = category.image ? [category.image] : undefined;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/category/${slug}` },
+    openGraph: { type: "website", title, description, url: `/category/${slug}`, images },
+  };
 }
 
 export default async function CategoryPage({ params }: PageProps) {

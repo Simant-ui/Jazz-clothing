@@ -5,6 +5,8 @@ import { CartProvider } from "@/context/CartContext";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
+import { SiteChrome } from "@/components/SiteChrome";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -17,9 +19,47 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
-  description:
-    "Discover exquisite women's dresses, co-ord sets, tops, and trousers in Nepal. Enjoy fast delivery across Kathmandu Valley and nationwide, Fonepay dynamic QR, and cash on delivery.",
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "ladies fashion Nepal",
+    "women's dresses Kathmandu",
+    "co-ord sets",
+    "tops and blouses",
+    "online clothing store Nepal",
+    "Daisy Hub",
+  ],
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_NP",
+    url: "/",
+    title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
+    description: SITE_DESCRIPTION,
+  },
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: SITE_NAME,
+  url: SITE_URL,
+  email: "support@daisyhub.com",
+  telephone: "+977 980-0000000",
+  address: { "@type": "PostalAddress", addressLocality: "Kathmandu", addressCountry: "NP" },
 };
 
 export default function RootLayout({
@@ -29,12 +69,22 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable} h-full`}>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+      </head>
       <body className="min-h-full flex flex-col font-sans bg-[#fff8fa] text-stone-900 selection:bg-pink-100 selection:text-pink-700 antialiased">
         <CartProvider>
-          <Navbar />
-          <CartDrawer />
+          <SiteChrome>
+            <Navbar />
+            <CartDrawer />
+          </SiteChrome>
           <main className="flex-1">{children}</main>
-          <Footer />
+          <SiteChrome>
+            <Footer />
+          </SiteChrome>
         </CartProvider>
       </body>
     </html>
