@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 export async function PUT(req: Request) {
   try {
     const body = await req.json();
-    const { id, showOnHomepage, showOnNavbar, name, image } = body;
+    const { id, showOnHomepage, showOnNavbar, name, image, slug } = body;
 
     const updated = await prisma.productCategory.update({
       where: { id },
@@ -44,7 +44,8 @@ export async function PUT(req: Request) {
         showOnHomepage: showOnHomepage !== undefined ? Boolean(showOnHomepage) : undefined,
         showOnNavbar: showOnNavbar !== undefined ? Boolean(showOnNavbar) : undefined,
         name: name || undefined,
-        image: image || undefined,
+        image: image !== undefined ? image || null : undefined,
+        slug: slug?.trim() || undefined,
       },
     });
 

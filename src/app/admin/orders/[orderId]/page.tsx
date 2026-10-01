@@ -2,7 +2,10 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useToast } from "@/components/Toast";
+import { Select } from "@/components/Select";
 import { useRouter } from "next/navigation";
+import { AdminShell } from "@/components/AdminShell";
 import {
   ArrowLeft,
   Calendar,
@@ -31,17 +34,21 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
   const { orderId } = use(params);
   const router = useRouter();
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [adminEmail, setAdminEmail] = useState("");
   const [order, setOrder] = useState<any>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     fetch("/api/admin/auth")
       .then((r) => r.json())
       .then((d) => {
         if (!d.authenticated) router.replace("/admin");
-        else setAuthed(true);
+        else {
+          setAdminEmail(d.email || "Super Admin");
+          setAuthed(true);
+        }
       })
       .catch(() => router.replace("/admin"));
   }, [router]);
@@ -67,10 +74,9 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
       });
       if (!res.ok) throw new Error();
       setOrder({ ...order, orderStatus: status });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      toast.success("Order status updated!");
     } catch {
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     } finally {
       setSaving(false);
     }
@@ -98,7 +104,15 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
   const items: any[] = order.orderItems || [];
 
   return (
-    <div className="min-h-screen bg-stone-50">
+    <AdminShell
+      activeTab="orders"
+      onSelect={(tab) => router.push(`/admin?tab=${tab}`)}
+      adminEmail={adminEmail}
+      onLogout={async () => {
+        await fetch("/api/admin/auth", { method: "DELETE" });
+        router.replace("/admin");
+      }}
+    >
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-stone-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -196,19 +210,13 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
             >
               {order.orderStatus}
             </span>
-            <select
+            <Select
               value={order.orderStatus}
               disabled={saving}
-              onChange={(e) => updateStatus(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-pink-200 bg-white font-medium focus:outline-none focus:ring-2 focus:ring-pink-100 capitalize"
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            {saved && <p className="text-xs font-semibold text-emerald-600">Status updated</p>}
+              onChange={updateStatus}
+              buttonClassName="py-2.5 text-sm font-medium capitalize"
+              options={STATUSES.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) }))}
+            />
           </section>
 
           <section className="bg-white rounded-2xl border border-stone-200 p-6 space-y-3 text-sm">
@@ -237,6 +245,6 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
           </section>
         </div>
       </main>
-    </div>
+    </AdminShell>
   );
 }

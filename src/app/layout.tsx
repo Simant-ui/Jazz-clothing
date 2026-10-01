@@ -5,8 +5,9 @@ import { CartProvider } from "@/context/CartContext";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { Footer } from "@/components/Footer";
+import { ToastProvider } from "@/components/Toast";
 import { SiteChrome } from "@/components/SiteChrome";
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { SUPPORT_EMAIL, SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -57,7 +58,7 @@ const organizationJsonLd = {
   "@type": "Organization",
   name: SITE_NAME,
   url: SITE_URL,
-  email: "support@daisyhub.com",
+  email: SUPPORT_EMAIL,
   telephone: "+977 980-0000000",
   address: { "@type": "PostalAddress", addressLocality: "Kathmandu", addressCountry: "NP" },
 };
@@ -76,6 +77,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-[#fff8fa] text-stone-900 selection:bg-pink-100 selection:text-pink-700 antialiased">
+        <ToastProvider>
         <CartProvider>
           <SiteChrome>
             <Navbar />
@@ -86,6 +88,7 @@ export default function RootLayout({
             <Footer />
           </SiteChrome>
         </CartProvider>
+        </ToastProvider>
       </body>
     </html>
   );

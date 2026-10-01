@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
 import { Sparkles, ShieldCheck, Truck, RotateCcw, Phone, Mail, MapPin, Banknote } from "lucide-react";
 
@@ -113,7 +114,7 @@ export async function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-pink-500 shrink-0" />
-                <span>support@daisyhub.com</span>
+                <span>{SUPPORT_EMAIL}</span>
               </li>
             </ul>
           </div>

@@ -15,6 +15,7 @@ interface SelectProps {
   options: SelectOption[];
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
   className?: string;
   buttonClassName?: string;
 }
@@ -25,6 +26,7 @@ export function Select({
   options,
   placeholder = "Select...",
   required,
+  disabled,
   className = "",
   buttonClassName = "",
 }: SelectProps) {
@@ -88,11 +90,12 @@ export function Select({
       <button
         ref={buttonRef}
         type="button"
+        disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left rounded-xl border border-pink-200 bg-white text-stone-800 hover:border-pink-300 focus:outline-none focus:ring-2 focus:ring-pink-100 focus:border-pink-500 transition cursor-pointer ${buttonClassName}`}
+        className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left rounded-xl border border-pink-200 bg-white text-stone-800 hover:border-pink-300 focus:outline-none focus:ring-2 focus:ring-pink-100 focus:border-pink-500 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${buttonClassName}`}
       >
         <span className={selected ? "" : "text-stone-400"}>{selected?.label ?? placeholder}</span>
         <ChevronDown

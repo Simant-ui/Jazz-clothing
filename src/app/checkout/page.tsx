@@ -23,8 +23,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
+import { useToast } from "@/components/Toast";
 
 export default function CheckoutPage() {
+  const toast = useToast();
   const { cart, subtotal, clearCart, updateQuantity, removeFromCart } = useCart();
   const router = useRouter();
 
@@ -224,10 +226,10 @@ export default function CheckoutPage() {
         clearCart();
         router.push(`/track/${data.orderId}?success=true`);
       } else {
-        alert(data.error || "Order submission failed. Please try again.");
+        toast.error(data.error || "Order submission failed. Please try again.");
       }
     } catch (error: any) {
-      alert("Failed to submit order. Please check your connection.");
+      toast.error("Failed to submit order. Please check your connection.");
     } finally {
       setIsSubmitting(false);
     }

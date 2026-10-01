@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Mail, MapPin, Phone, Send, CheckCircle } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
 const emptyForm = { name: "", email: "", phone: "", subject: "", message: "" };
@@ -54,7 +55,7 @@ export default function ContactPage() {
           <ul className="space-y-4 text-sm text-stone-600">
             <li className="flex items-center gap-3"><MapPin className="w-4 h-4 text-pink-500 shrink-0" />Kathmandu, Nepal</li>
             <li className="flex items-center gap-3"><Phone className="w-4 h-4 text-pink-500 shrink-0" />+977 980-0000000</li>
-            <li className="flex items-center gap-3"><Mail className="w-4 h-4 text-pink-500 shrink-0" />support@daisyhub.com</li>
+            <li className="flex items-center gap-3"><Mail className="w-4 h-4 text-pink-500 shrink-0" />{SUPPORT_EMAIL}</li>
           </ul>
         </div>
 

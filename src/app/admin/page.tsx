@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useInfiniteScroll, ScrollSentinel } from "@/lib/useInfiniteScroll";
 import {
   Package,
@@ -24,6 +24,7 @@ import {
   LayoutTemplate,
   ArrowLeft,
   ArrowRight,
+  Upload,
   Mail,
   MailOpen,
   LayoutDashboard,
@@ -33,11 +34,15 @@ import {
   Clock,
 } from "lucide-react";
 import Link from "next/link";
+import { useToast } from "@/components/Toast";
 import { Select } from "@/components/Select";
+import { Switch } from "@/components/Switch";
+import { ImageUploader, uploadImages } from "@/components/ImageUploader";
 import { DataTable, Column, TableSearch } from "@/components/DataTable";
 import { useServerTable } from "@/lib/useServerTable";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pencil } from "lucide-react";
+import { AdminShell, ADMIN_NAV, AdminTab } from "@/components/AdminShell";
 
 const ORDER_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
@@ -65,7 +70,6 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "products" | "categories" | "sections" | "orders" | "messages" | "settings"
   >("dashboard");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
@@ -75,7 +79,7 @@ export default function AdminDashboardPage() {
   const [settingsTab, setSettingsTab] = useState<"delivery" | "fonepay" | "smtp">("delivery");
   const [homepageSections, setHomepageSections] = useState<HomepageSectionConfig[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saveMessage, setSaveMessage] = useState("");
+  const toast = useToast();
 
   // Modals state
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -110,11 +114,16 @@ export default function AdminDashboardPage() {
     search: categorySearch,
   });
   const [deleteTarget, setDeleteTarget] = useState<{
-    kind: "category" | "message";
+    kind: "category" | "message" | "order";
     id: string;
     label: string;
   } | null>(null);
   const [deletingTarget, setDeletingTarget] = useState(false);
+  const [uploadingColor, setUploadingColor] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const addImagesInputRef = useRef<HTMLInputElement>(null);
+  const replaceImageInputRef = useRef<HTMLInputElement>(null);
+  const uploadTarget = useRef<{ color: number; image?: number }>({ color: 0 });
   const [productToDelete, setProductToDelete] = useState<any>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
   const [showNewProductModal, setShowNewProductModal] = useState(false);
@@ -147,10 +156,14 @@ export default function AdminDashboardPage() {
     showOnNavbar: true,
   });
 
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+
   // Order status filter
 
-  // Check auth on load
+  // Check auth on load (and honor ?tab= when coming back from a detail screen)
   useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && ADMIN_NAV.some((n) => n.id === tab)) setActiveTab(tab as AdminTab);
     checkAuth();
   }, []);
 
@@ -242,16 +255,13 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const showFeedback = (msg: string) => {
-    setSaveMessage(msg);
-    setTimeout(() => setSaveMessage(""), 3500);
-  };
+  const showFeedback = (msg: string) => toast.success(msg);
 
   // ===================== PRODUCT HANDLERS =====================
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProductForm.name.trim() || !newProductForm.categoryId || !newProductForm.price) {
-      alert("Please fill in Product Name, Category, and Price");
+      toast.error("Please fill in Product Name, Category, and Price");
       return;
     }
 
@@ -303,10 +313,10 @@ export default function AdminDashboardPage() {
         refreshProducts();
       } else {
         const err = await res.json();
-        alert(err.error || "Failed to create product");
+        toast.error(err.error || "Failed to create product");
       }
     } catch {
-      alert("Network error while creating product");
+      toast.error("Network error while creating product");
     }
   };
 
@@ -325,10 +335,10 @@ export default function AdminDashboardPage() {
         setProductToDelete(null);
         refreshProducts();
       } else {
-        alert("Failed to delete product");
+        toast.error("Failed to delete product");
       }
     } catch {
-      alert("Network error while deleting product");
+      toast.error("Network error while deleting product");
     } finally {
       setDeletingProduct(false);
     }
@@ -362,6 +372,57 @@ export default function AdminDashboardPage() {
     setEditingProduct({ ...editingProduct, colors: newColors });
   };
 
+  const updateColor = (colorIndex: number, patch: Record<string, unknown>) => {
+    if (!editingProduct) return;
+    const colors = editingProduct.colors.map((c: any, i: number) => (i === colorIndex ? { ...c, ...patch } : c));
+    setEditingProduct({ ...editingProduct, colors });
+  };
+
+  const addColor = () => {
+    if (!editingProduct) return;
+    setEditingProduct({
+      ...editingProduct,
+      colors: [...(editingProduct.colors || []), { name: "New Color", colorCode: "#e11d74", images: [] }],
+    });
+  };
+
+  const removeColor = (colorIndex: number) => {
+    if (!editingProduct || editingProduct.colors.length <= 1) return;
+    setEditingProduct({
+      ...editingProduct,
+      colors: editingProduct.colors.filter((_: any, i: number) => i !== colorIndex),
+    });
+  };
+
+  const handleImageFiles = async (files: FileList | null, replace: boolean) => {
+    const { color, image } = uploadTarget.current;
+    if (!files || files.length === 0) return;
+    setUploadingColor(color);
+    setUploadError("");
+    try {
+      const urls = await uploadImages(Array.from(files));
+      const current: string[] = editingProduct.colors[color].images || [];
+      updateColor(color, {
+        images:
+          replace && image !== undefined
+            ? current.map((img, i) => (i === image ? urls[0] : img))
+            : [...current, ...urls],
+      });
+    } catch (e: any) {
+      setUploadError(e.message);
+    } finally {
+      setUploadingColor(null);
+      if (addImagesInputRef.current) addImagesInputRef.current.value = "";
+      if (replaceImageInputRef.current) replaceImageInputRef.current.value = "";
+    }
+  };
+
+  const removeImage = (colorIndex: number, imageIndex: number) => {
+    updateColor(colorIndex, {
+      images: editingProduct.colors[colorIndex].images.filter((_: string, i: number) => i !== imageIndex),
+    });
+  };
+
   const handleSaveProduct = async () => {
     if (!editingProduct) return;
     try {
@@ -376,7 +437,7 @@ export default function AdminDashboardPage() {
         refreshProducts();
       }
     } catch {
-      alert("Failed to save product");
+      toast.error("Failed to save product");
     }
   };
 
@@ -399,8 +460,24 @@ export default function AdminDashboardPage() {
         showFeedback("Category visibility updated!");
       }
     } catch {
-      alert("Failed to update category visibility");
+      toast.error("Failed to update category visibility");
     }
+  };
+
+  const openCategoryModal = (cat?: any) => {
+    setEditingCategoryId(cat?.id ?? null);
+    setNewCategoryForm(
+      cat
+        ? {
+            name: cat.name,
+            slug: cat.slug,
+            image: cat.image || "",
+            showOnHomepage: Boolean(cat.showOnHomepage),
+            showOnNavbar: Boolean(cat.showOnNavbar),
+          }
+        : { name: "", slug: "", image: "", showOnHomepage: true, showOnNavbar: true }
+    );
+    setShowNewCategoryModal(true);
   };
 
   const handleCreateCategory = async (e: React.FormEvent) => {
@@ -409,13 +486,15 @@ export default function AdminDashboardPage() {
 
     try {
       const res = await fetch("/api/admin/categories", {
-        method: "POST",
+        method: editingCategoryId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newCategoryForm),
+        body: JSON.stringify(editingCategoryId ? { id: editingCategoryId, ...newCategoryForm } : newCategoryForm),
       });
 
       if (res.ok) {
         setShowNewCategoryModal(false);
+        const wasEditing = !!editingCategoryId;
+        setEditingCategoryId(null);
         setNewCategoryForm({
           name: "",
           slug: "",
@@ -423,15 +502,15 @@ export default function AdminDashboardPage() {
           showOnHomepage: true,
           showOnNavbar: true,
         });
-        showFeedback("Category created successfully!");
+        showFeedback(wasEditing ? "Category updated successfully!" : "Category created successfully!");
         categoryTable.reload();
         loadAllData();
       } else {
         const err = await res.json();
-        alert(err.error || "Failed to create category");
+        toast.error(err.error || "Failed to save category");
       }
     } catch {
-      alert("Network error while creating category");
+      toast.error("Network error while creating category");
     }
   };
 
@@ -518,7 +597,7 @@ export default function AdminDashboardPage() {
         showFeedback("Homepage sections updated live!");
       }
     } catch {
-      alert("Failed to save homepage sections");
+      toast.error("Failed to save homepage sections");
     }
   };
 
@@ -536,7 +615,7 @@ export default function AdminDashboardPage() {
         loadAllData();
       }
     } catch {
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     }
   };
 
@@ -552,7 +631,7 @@ export default function AdminDashboardPage() {
         messageTable.setRows((prev) => prev.map((m) => (m.id === id ? { ...m, isRead } : m)));
       }
     } catch {
-      alert("Failed to update message");
+      toast.error("Failed to update message");
     }
   };
 
@@ -563,23 +642,25 @@ export default function AdminDashboardPage() {
       const res =
         deleteTarget.kind === "category"
           ? await fetch(`/api/admin/categories?id=${deleteTarget.id}`, { method: "DELETE" })
-          : await fetch("/api/admin/messages", {
+          : await fetch(`/api/admin/${deleteTarget.kind === "order" ? "orders" : "messages"}`, {
               method: "DELETE",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ id: deleteTarget.id }),
             });
       if (res.ok) {
-        showFeedback(deleteTarget.kind === "category" ? "Category deleted" : "Message deleted");
+        const noun = { category: "Category", message: "Message", order: "Order" }[deleteTarget.kind];
+        showFeedback(`${noun} deleted`);
         if (deleteTarget.kind === "category") categoryTable.reload();
+        else if (deleteTarget.kind === "order") orderTable.reload();
         else messageTable.reload();
         setDeleteTarget(null);
         loadAllData();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(err.error || "Failed to delete");
+        toast.error(err.error || "Failed to delete");
       }
     } catch {
-      alert("Network error while deleting");
+      toast.error("Network error while deleting");
     } finally {
       setDeletingTarget(false);
     }
@@ -595,24 +676,31 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         showFeedback(successMessage);
       } else {
-        alert("Failed to save settings");
+        toast.error("Failed to save settings");
       }
     } catch {
-      alert("Failed to save settings");
+      toast.error("Failed to save settings");
     }
   };
 
-  const pickerProducts = products.filter((p) => {
-    if (!productPickerSearch.trim()) return true;
-    const q = productPickerSearch.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(q) ||
-      p.sku?.toLowerCase().includes(q) ||
-      p.category?.name?.toLowerCase().includes(q)
-    );
+  const pickerTable = useServerTable<any>({
+    endpoint: "/api/admin/products",
+    enabled: !!isAuthenticated && activeSectionForProductPick !== null,
+    search: productPickerSearch,
+    pageSize: 10,
   });
-
-  const pickerScroll = useInfiniteScroll(pickerProducts, 12);
+  const [pickerSentinel, setPickerSentinel] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!pickerSentinel || !pickerTable.hasMore || pickerTable.loading) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) pickerTable.loadMore();
+      },
+      { rootMargin: "100px" }
+    );
+    observer.observe(pickerSentinel);
+    return () => observer.disconnect();
+  }, [pickerSentinel, pickerTable.hasMore, pickerTable.loading, pickerTable.loadMore, pickerTable.rows.length]);
 
   // ===================== 1. LOADING SCREEN =====================
   if (isAuthenticated === null || (loading && isAuthenticated)) {
@@ -788,7 +876,9 @@ export default function AdminDashboardPage() {
             <Eye className="w-4 h-4" />
           </Link>
           <button
-            onClick={() => setEditingProduct(JSON.parse(JSON.stringify(p)))}
+            onClick={() => {
+              setEditingProduct(JSON.parse(JSON.stringify(p)));
+            }}
             className="p-2 rounded-lg text-stone-500 hover:text-pink-600 hover:bg-pink-50 transition cursor-pointer"
             title="Edit product"
           >
@@ -837,15 +927,10 @@ export default function AdminDashboardPage() {
       key: field,
       header: field === "showOnHomepage" ? "Homepage" : "Navbar",
       render: (cat: any) => (
-        <label className="relative inline-flex cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={Boolean(cat[field])}
-            onChange={(e) => handleToggleCategoryVisibility(cat.id, field, e.target.checked)}
-            className="sr-only peer"
-          />
-          <div className="w-11 h-6 bg-stone-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-600" />
-        </label>
+        <Switch
+          checked={Boolean(cat[field])}
+          onChange={(v) => handleToggleCategoryVisibility(cat.id, field, v)}
+        />
       ),
     })),
     {
@@ -862,6 +947,13 @@ export default function AdminDashboardPage() {
           >
             <ExternalLink className="w-4 h-4" />
           </Link>
+          <button
+            onClick={() => openCategoryModal(cat)}
+            className="p-2 rounded-lg text-stone-500 hover:text-pink-600 hover:bg-pink-50 transition cursor-pointer"
+            title="Edit category"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
           <button
             onClick={() => setDeleteTarget({ kind: "category", id: cat.id, label: cat.name })}
             className="p-2 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
@@ -932,22 +1024,31 @@ export default function AdminDashboardPage() {
     {
       key: "actions",
       header: "Actions",
+      className: "text-right",
       render: (o) => (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-end gap-1">
           <Link
             href={`/admin/orders/${o.orderId}`}
-            className="px-3 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold"
+            className="p-2 rounded-lg text-stone-400 hover:text-pink-600 hover:bg-pink-50 transition"
+            title="View order"
           >
-            View Details
+            <Eye className="w-4 h-4" />
           </Link>
           <Link
             href={`/track/${o.orderId}`}
             target="_blank"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700 hover:underline"
+            className="p-2 rounded-lg text-stone-400 hover:text-pink-600 hover:bg-pink-50 transition"
+            title="Live track (customer view)"
           >
-            <span>Live Track</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-4 h-4" />
           </Link>
+          <button
+            onClick={() => setDeleteTarget({ kind: "order", id: o.id, label: `order ${o.orderId}` })}
+            className="p-2 rounded-lg text-stone-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+            title="Delete order"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         </div>
       ),
     },
@@ -1015,22 +1116,7 @@ export default function AdminDashboardPage() {
     },
   ];
 
-  const navItems = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, count: null },
-    { id: "products", label: "Products", icon: Package, count: products.length },
-    { id: "categories", label: "Categories", icon: Layers, count: categories.length },
-    { id: "sections", label: "Homepage Sections", icon: LayoutTemplate, count: homepageSections.length },
-    { id: "orders", label: "Orders", icon: ShoppingBag, count: orders.length },
-    {
-      id: "messages",
-      label: "Messages",
-      icon: Mail,
-      count: messages.filter((m) => !m.isRead).length,
-    },
-    { id: "settings", label: "Settings", icon: SettingsIcon, count: null },
-  ] as const;
-  const activeNav = navItems.find((n) => n.id === activeTab);
-  const collapsed = sidebarCollapsed;
+  const activeNav = ADMIN_NAV.find((n) => n.id === activeTab);
 
   const liveOrders = orders.filter((o) => o.orderStatus !== "cancelled");
   const revenue = liveOrders.reduce((sum, o) => sum + Number(o.total), 0);
@@ -1047,98 +1133,19 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className={`min-h-screen bg-stone-50 ${collapsed ? "lg:pl-20" : "lg:pl-64"} transition-[padding] duration-200`}>
-      {/* Sidebar */}
-      <aside
-        className={`lg:fixed lg:inset-y-0 lg:left-0 ${
-          collapsed ? "lg:w-20" : "lg:w-64"
-        } bg-white border-r border-stone-200 text-stone-700 flex flex-col transition-[width] duration-200 z-30`}
-      >
-        <div className="px-4 h-16 flex items-center justify-between gap-3 border-b border-stone-100">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-pink-600 text-white flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            {!collapsed && (
-              <p className="font-serif font-bold text-lg text-stone-900 truncate">Daisy Hub</p>
-            )}
-          </div>
-          <button
-            onClick={() => setSidebarCollapsed((v) => !v)}
-            aria-label="Toggle sidebar"
-            className="hidden lg:flex p-1.5 rounded-lg text-stone-500 hover:bg-stone-100 cursor-pointer"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        </div>
-
-        {!collapsed && (
-          <div className="hidden lg:block px-3 pt-3">
-            <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-sm">
-              <Store className="w-4 h-4 text-stone-500 shrink-0" />
-              <span className="truncate font-medium text-stone-800">Daisy Hub Couture</span>
-            </div>
-          </div>
-        )}
-
-        <nav className="flex lg:flex-col gap-1 p-3 overflow-x-auto lg:overflow-y-auto lg:flex-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                title={collapsed ? item.label : undefined}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer ${
-                  collapsed ? "lg:justify-center lg:px-0" : ""
-                } ${
-                  active
-                    ? "bg-pink-50 text-pink-700"
-                    : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
-                }`}
-              >
-                <Icon className="w-[18px] h-[18px] shrink-0" />
-                <span className={`flex-1 text-left ${collapsed ? "lg:hidden" : ""}`}>{item.label}</span>
-                {item.count !== null && item.count > 0 && (
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${collapsed ? "lg:hidden" : ""} ${
-                      active ? "bg-pink-600 text-white" : "bg-stone-100 text-stone-600"
-                    }`}
-                  >
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-3 p-3 border-t border-stone-100">
-          <div className="w-9 h-9 rounded-full bg-pink-100 text-pink-700 flex items-center justify-center font-bold text-sm shrink-0">
-            {(adminEmail || "A").charAt(0).toUpperCase()}
-          </div>
-          {!collapsed && (
-            <>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-stone-900 truncate">
-                  {adminEmail.split("@")[0] || "admin"}
-                </p>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                  <ShieldCheck className="w-3 h-3" /> Super Admin
-                </span>
-              </div>
-              <button
-                onClick={handleLogout}
-                title="Sign Out"
-                className="p-2 rounded-lg text-stone-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </>
-          )}
-        </div>
-      </aside>
+    <AdminShell
+      activeTab={activeTab}
+      onSelect={setActiveTab}
+      counts={{
+        products: products.length,
+        categories: categories.length,
+        sections: homepageSections.length,
+        orders: orders.length,
+        messages: messages.filter((m) => !m.isRead).length,
+      }}
+      adminEmail={adminEmail}
+      onLogout={handleLogout}
+    >
 
       {/* Top Bar */}
       <header className="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur border-b border-stone-200 px-4 sm:px-8 flex items-center justify-between gap-4">
@@ -1146,13 +1153,7 @@ export default function AdminDashboardPage() {
           {activeNav?.label}
         </h1>
         <div className="flex items-center gap-3">
-          {saveMessage && (
-            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 flex items-center gap-2 animate-in fade-in">
-              <CheckCircle className="w-4 h-4" />
-              <span>{saveMessage}</span>
-            </div>
-          )}
-          <Link
+                    <Link
             href="/"
             target="_blank"
             className="px-4 py-2 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold flex items-center gap-1.5 transition"
@@ -1451,16 +1452,11 @@ export default function AdminDashboardPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Image URL (Unsplash or direct image)
+                      Product Image
                     </label>
-                    <input
-                      type="url"
+                    <ImageUploader
                       value={newProductForm.imageUrl}
-                      onChange={(e) =>
-                        setNewProductForm({ ...newProductForm, imageUrl: e.target.value })
-                      }
-                      placeholder="https://images.unsplash.com/photo-..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                      onChange={(url) => setNewProductForm({ ...newProductForm, imageUrl: url })}
                     />
                   </div>
 
@@ -1502,7 +1498,7 @@ export default function AdminDashboardPage() {
           {/* Edit Product Modal */}
           {editingProduct && (
             <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
-              <div className="relative bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6 max-h-[90vh] overflow-y-auto">
+              <div className="relative bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6 max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between pb-4 border-b border-pink-100">
                   <div>
                     <h2 className="text-xl font-serif font-bold text-stone-900">
@@ -1523,68 +1519,102 @@ export default function AdminDashboardPage() {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-stone-600">
                       Product Details
                     </h4>
-                    <input
+                    <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Product name</label>
+<input
                       type="text"
                       value={editingProduct.name}
                       onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
                       placeholder="Product name"
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none focus:border-pink-500"
                     />
+</div>
                     <div className="grid grid-cols-2 gap-3">
-                      <Select
+                      <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Category</label>
+<Select
                         value={editingProduct.categoryId}
                         onChange={(v) => setEditingProduct({ ...editingProduct, categoryId: v })}
                         options={categories.map((c) => ({ value: c.id, label: c.name }))}
                       />
-                      <input
+</div>
+                      <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">SKU</label>
+<input
                         type="text"
                         value={editingProduct.sku}
                         onChange={(e) => setEditingProduct({ ...editingProduct, sku: e.target.value })}
                         placeholder="SKU"
-                        className="px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                       />
+</div>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
-                      <input
+                      <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Price (NPR)</label>
+<input
                         type="number"
                         value={editingProduct.price}
                         onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
                         placeholder="Price"
-                        className="px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                       />
-                      <input
+</div>
+                      <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Offer Price (NPR)</label>
+<input
                         type="number"
                         value={editingProduct.offerPrice ?? ""}
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, offerPrice: e.target.value === "" ? null : e.target.value })
                         }
                         placeholder="Offer price"
-                        className="px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                       />
-                      <input
+</div>
+                      <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Stock Quantity</label>
+<input
                         type="number"
                         value={editingProduct.quantity}
                         onChange={(e) => setEditingProduct({ ...editingProduct, quantity: e.target.value })}
                         placeholder="Stock"
-                        className="px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                       />
+</div>
                     </div>
-                    <textarea
+                    <div>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Description</label>
+<textarea
                       rows={2}
                       value={editingProduct.description || ""}
                       onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
                       placeholder="Description"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                     />
+</div>
                   </div>
 
-                  <div className="p-3 bg-pink-50 rounded-xl text-xs text-pink-700">
-                    <strong>Rule:</strong> The first color in the list is the <strong>default selected color</strong> on the detail page. Use the up/down arrows to reorder. The first image of each color will be displayed first.
-                  </div>
+                  <input
+                    ref={addImagesInputRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                    className="hidden"
+                    onChange={(e) => handleImageFiles(e.target.files, false)}
+                  />
+                  <input
+                    ref={replaceImageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                    className="hidden"
+                    onChange={(e) => handleImageFiles(e.target.files, true)}
+                  />
+                  {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
 
                   <div className="space-y-4">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-stone-600">
-                      Colors (Reorder with Up/Down Buttons)
+                      Colors (reorder, rename, add or remove)
                     </h4>
 
                     {editingProduct.colors?.map((color: any, cIdx: number) => (
@@ -1592,20 +1622,27 @@ export default function AdminDashboardPage() {
                         key={cIdx}
                         className="p-4 rounded-2xl border border-pink-200 bg-stone-50/50 space-y-3"
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <span
-                              className="w-6 h-6 rounded-full border border-stone-300 shadow-2xs"
-                              style={{ backgroundColor: color.colorCode }}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <input
+                              type="color"
+                              value={/^#[0-9a-fA-F]{6}$/.test(color.colorCode) ? color.colorCode : "#e11d74"}
+                              onChange={(e) => updateColor(cIdx, { colorCode: e.target.value })}
+                              className="w-8 h-8 rounded-lg cursor-pointer border border-stone-300 shrink-0"
+                              title="Pick color"
                             />
-                            <div>
-                              <span className="text-sm font-bold text-stone-900">{color.name}</span>
-                              {cIdx === 0 && (
-                                <span className="ml-2 text-[10px] font-bold uppercase tracking-wide bg-pink-600 text-white px-2 py-0.5 rounded-full">
-                                  Default Color
-                                </span>
-                              )}
-                            </div>
+                            <input
+                              type="text"
+                              value={color.name}
+                              onChange={(e) => updateColor(cIdx, { name: e.target.value })}
+                              placeholder="Color name"
+                              className="min-w-0 flex-1 max-w-[220px] px-3 py-1.5 text-sm font-bold rounded-lg border border-pink-200 bg-white focus:outline-none focus:border-pink-500"
+                            />
+                            {cIdx === 0 && (
+                              <span className="text-[10px] font-bold uppercase tracking-wide bg-pink-600 text-white px-2 py-0.5 rounded-full whitespace-nowrap">
+                                Default Color
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex items-center gap-1">
@@ -1624,6 +1661,14 @@ export default function AdminDashboardPage() {
                               title="Move Down"
                             >
                               <ChevronDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              disabled={editingProduct.colors.length <= 1}
+                              onClick={() => removeColor(cIdx)}
+                              className="p-1.5 rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
+                              title="Remove color"
+                            >
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>
@@ -1664,13 +1709,50 @@ export default function AdminDashboardPage() {
                                   >
                                     <ChevronDown className="w-3 h-3" />
                                   </button>
+                                  <button
+                                    onClick={() => {
+                                      uploadTarget.current = { color: cIdx, image: iIdx };
+                                      replaceImageInputRef.current?.click();
+                                    }}
+                                    className="p-1 bg-white text-stone-800 rounded cursor-pointer"
+                                    title="Replace image"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    onClick={() => removeImage(cIdx, iIdx)}
+                                    className="p-1 bg-white text-rose-600 rounded cursor-pointer"
+                                    title="Remove image"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
                                 </div>
                               </div>
                             ))}
                           </div>
+
+                          <button
+                            type="button"
+                            disabled={uploadingColor === cIdx}
+                            onClick={() => {
+                              uploadTarget.current = { color: cIdx };
+                              addImagesInputRef.current?.click();
+                            }}
+                            className="px-3 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-600 border border-pink-200 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            {uploadingColor === cIdx ? "Uploading..." : "Upload images"}
+                          </button>
                         </div>
                       </div>
                     ))}
+
+                    <button
+                      onClick={addColor}
+                      className="w-full py-3 rounded-2xl border-2 border-dashed border-pink-300 text-pink-600 hover:bg-pink-50 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" /> Add Color
+                    </button>
                   </div>
                 </div>
 
@@ -1685,7 +1767,7 @@ export default function AdminDashboardPage() {
                     onClick={handleSaveProduct}
                     className="px-6 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-md shadow-pink-200 flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Save className="w-4 h-4" /> Save Ordering
+                    <Save className="w-4 h-4" /> Save Changes
                   </button>
                 </div>
               </div>
@@ -1708,7 +1790,7 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
               <button
-                onClick={() => setShowNewCategoryModal(true)}
+                onClick={() => openCategoryModal()}
                 className="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold shadow-md shadow-pink-200 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
@@ -1739,10 +1821,13 @@ export default function AdminDashboardPage() {
               <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6">
                 <div className="flex items-center justify-between pb-3 border-b border-pink-100">
                   <h2 className="text-lg font-serif font-bold text-stone-900">
-                    Add New Category
+                    {editingCategoryId ? "Edit Category" : "Add New Category"}
                   </h2>
                   <button
-                    onClick={() => setShowNewCategoryModal(false)}
+                    onClick={() => {
+ setShowNewCategoryModal(false);
+ setEditingCategoryId(null);
+ }}
                     className="p-1 text-stone-400 hover:text-stone-700"
                   >
                     ✕
@@ -1768,7 +1853,7 @@ export default function AdminDashboardPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Custom Slug (Optional)
+                      {editingCategoryId ? "Slug" : "Custom Slug (Optional)"}
                     </label>
                     <input
                       type="text"
@@ -1783,55 +1868,35 @@ export default function AdminDashboardPage() {
 
                   <div>
                     <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Cover Image URL
+                      Cover Image
                     </label>
-                    <input
-                      type="url"
+                    <ImageUploader
+                      label="Cover"
                       value={newCategoryForm.image}
-                      onChange={(e) =>
-                        setNewCategoryForm({ ...newCategoryForm, image: e.target.value })
-                      }
-                      placeholder="https://images.unsplash.com/photo-..."
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
+                      onChange={(url) => setNewCategoryForm({ ...newCategoryForm, image: url })}
                     />
                   </div>
 
-                  <div className="flex gap-4 pt-2">
-                    <label className="flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newCategoryForm.showOnHomepage}
-                        onChange={(e) =>
-                          setNewCategoryForm({
-                            ...newCategoryForm,
-                            showOnHomepage: e.target.checked,
-                          })
-                        }
-                        className="rounded text-pink-600 focus:ring-pink-500"
-                      />
-                      <span>Show on Homepage</span>
-                    </label>
-
-                    <label className="flex items-center gap-2 text-xs text-stone-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={newCategoryForm.showOnNavbar}
-                        onChange={(e) =>
-                          setNewCategoryForm({
-                            ...newCategoryForm,
-                            showOnNavbar: e.target.checked,
-                          })
-                        }
-                        className="rounded text-pink-600 focus:ring-pink-500"
-                      />
-                      <span>Show on Navbar</span>
-                    </label>
+                  <div className="flex flex-wrap gap-x-8 gap-y-3 pt-2">
+                    <Switch
+                      label="Show on Homepage"
+                      checked={newCategoryForm.showOnHomepage}
+                      onChange={(v) => setNewCategoryForm({ ...newCategoryForm, showOnHomepage: v })}
+                    />
+                    <Switch
+                      label="Show on Navbar"
+                      checked={newCategoryForm.showOnNavbar}
+                      onChange={(v) => setNewCategoryForm({ ...newCategoryForm, showOnNavbar: v })}
+                    />
                   </div>
 
                   <div className="flex justify-end gap-2 pt-3 border-t border-pink-50">
                     <button
                       type="button"
-                      onClick={() => setShowNewCategoryModal(false)}
+                      onClick={() => {
+ setShowNewCategoryModal(false);
+ setEditingCategoryId(null);
+ }}
                       className="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 text-xs font-semibold"
                     >
                       Cancel
@@ -1840,7 +1905,7 @@ export default function AdminDashboardPage() {
                       type="submit"
                       className="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-md shadow-pink-200 cursor-pointer"
                     >
-                      Create Category
+                      {editingCategoryId ? "Save Changes" : "Create Category"}
                     </button>
                   </div>
                 </form>
@@ -2049,8 +2114,8 @@ export default function AdminDashboardPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto max-h-[50vh] pr-1">
-                  {pickerScroll.visible
+                <div className="grid grid-cols-1 gap-3 overflow-y-auto max-h-[50vh] pr-1">
+                  {pickerTable.rows
                     .map((p) => {
                       const isAlreadyAdded =
                         homepageSections[activeSectionForProductPick]?.productIds.includes(p.id);
@@ -2104,7 +2169,19 @@ export default function AdminDashboardPage() {
                       );
                     })}
                   <div className="col-span-full">
-                    <ScrollSentinel sentinelRef={pickerScroll.sentinelRef} hasMore={pickerScroll.hasMore} />
+                    {pickerTable.hasMore && (
+                      <div ref={setPickerSentinel} className="flex justify-center py-4">
+                        <div className="w-6 h-6 rounded-full border-2 border-pink-200 border-t-pink-600 animate-spin" />
+                      </div>
+                    )}
+                    {!pickerTable.loading && pickerTable.rows.length === 0 && (
+                      <p className="py-8 text-center text-xs text-stone-500">No products found.</p>
+                    )}
+                    {pickerTable.loading && pickerTable.rows.length === 0 && (
+                      <div className="flex justify-center py-8">
+                        <div className="w-6 h-6 rounded-full border-2 border-pink-200 border-t-pink-600 animate-spin" />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -2271,7 +2348,7 @@ export default function AdminDashboardPage() {
 
       <ConfirmDialog
         open={!!deleteTarget}
-        title={deleteTarget?.kind === "category" ? "Delete category?" : "Delete message?"}
+        title={`Delete ${deleteTarget?.kind ?? "item"}?`}
         message={
           <>
             Are you sure you want to delete <strong>{deleteTarget?.label}</strong>? This cannot be undone.
@@ -2445,6 +2522,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
       </div>
-    </div>
+    </AdminShell>
   );
 }

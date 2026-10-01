@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Truck, Search, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default function TrackOrderPage() {
@@ -79,7 +80,7 @@ export default function TrackOrderPage() {
 
         <div className="pt-2 text-center">
           <p className="text-xs text-stone-400">
-            Can't find your order code? Check your SMS confirmation or contact support@daisyhub.com
+            Can't find your order code? Check your SMS confirmation or contact {SUPPORT_EMAIL}
           </p>
         </div>
       </div>
