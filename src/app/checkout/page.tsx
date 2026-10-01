@@ -426,8 +426,8 @@ export default function CheckoutPage() {
                 <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                   Address *
                 </label>
-                <textarea
-                  rows={3}
+                <input
+                  type="text"
                   value={formData.deliveryAddress}
                   onChange={(e) =>
                     setFormData({ ...formData, deliveryAddress: e.target.value })
@@ -444,13 +444,13 @@ export default function CheckoutPage() {
                 )}
               </div>
 
-              {/* Special Request */}
+              {/* Special Request / Description */}
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                   Special Delivery Instructions (Optional)
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   value={formData.specialRequest}
                   onChange={(e) =>
                     setFormData({ ...formData, specialRequest: e.target.value })
