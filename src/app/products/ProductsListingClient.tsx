@@ -148,6 +148,178 @@ export function ProductsListingClient({
       });
   }, [initialProducts, selectedCategory, searchQuery, sortOption, minPrice, maxPrice]);
 
+  // Shared Filter UI Controls
+  const renderFilterControls = (isMobile = false) => (
+    <div className="space-y-6">
+      {/* Category Filter */}
+      <div className="space-y-3">
+        <label className="text-xs font-bold uppercase tracking-wider text-stone-900 flex items-center justify-between">
+          <span>Categories</span>
+          <Tag className="w-3.5 h-3.5 text-pink-500" />
+        </label>
+
+        <div className="space-y-1">
+          {/* All Categories Option */}
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory("all");
+              if (isMobile) setIsMobileFilterOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
+              selectedCategory === "all"
+                ? "bg-pink-600 text-white shadow-xs font-semibold"
+                : "text-stone-700 hover:bg-pink-50/70 hover:text-pink-700"
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              {selectedCategory === "all" && <Check className="w-3.5 h-3.5" />}
+              All Categories
+            </span>
+            <span
+              className={`text-[11px] px-2 py-0.5 rounded-full ${
+                selectedCategory === "all"
+                  ? "bg-white/20 text-white"
+                  : "bg-stone-100 text-stone-500"
+              }`}
+            >
+              {initialProducts.length}
+            </span>
+          </button>
+
+          {/* Individual Categories */}
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat.slug;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat.slug);
+                  if (isMobile) setIsMobileFilterOpen(false);
+                }}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                  isSelected
+                    ? "bg-pink-600 text-white shadow-xs font-semibold"
+                    : "text-stone-700 hover:bg-pink-50/70 hover:text-pink-700"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  {isSelected && <Check className="w-3.5 h-3.5" />}
+                  {cat.name}
+                </span>
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded-full ${
+                    isSelected
+                      ? "bg-white/20 text-white"
+                      : "bg-stone-100 text-stone-500"
+                  }`}
+                >
+                  {cat.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Price Range Filter */}
+      <div className="space-y-4 pt-5 border-t border-pink-100">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-bold uppercase tracking-wider text-stone-900">
+            Price Range
+          </label>
+          <span className="text-xs font-semibold text-pink-600">
+            Rs. {minPrice.toLocaleString()} - Rs. {maxPrice.toLocaleString()}
+          </span>
+        </div>
+
+        {/* Price Inputs */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <span className="text-[10px] text-stone-500 block mb-1">Min Price</span>
+            <div className="relative">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
+                Rs.
+              </span>
+              <input
+                type="number"
+                min={minCatalogPrice}
+                max={maxPrice}
+                value={minPrice}
+                onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
+                className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-pink-500 focus:bg-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="text-[10px] text-stone-500 block mb-1">Max Price</span>
+            <div className="relative">
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
+                Rs.
+              </span>
+              <input
+                type="number"
+                min={minPrice}
+                max={maxCatalogPrice * 2}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(Math.max(minPrice, Number(e.target.value)))}
+                className="w-full pl-8 pr-2 py-2 text-xs bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-pink-500 focus:bg-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Price Presets */}
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMinPrice(minCatalogPrice);
+              setMaxPrice(2500);
+            }}
+            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
+              minPrice === minCatalogPrice && maxPrice === 2500
+                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
+                : "border-stone-200 text-stone-600 hover:bg-pink-50"
+            }`}
+          >
+            Under Rs. 2.5k
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPrice(2500);
+              setMaxPrice(4000);
+            }}
+            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
+              minPrice === 2500 && maxPrice === 4000
+                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
+                : "border-stone-200 text-stone-600 hover:bg-pink-50"
+            }`}
+          >
+            Rs. 2.5k - 4k
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPrice(4000);
+              setMaxPrice(maxCatalogPrice);
+            }}
+            className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
+              minPrice === 4000 && maxPrice === maxCatalogPrice
+                ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
+                : "border-stone-200 text-stone-600 hover:bg-pink-50"
+            }`}
+          >
+            Above Rs. 4k
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Breadcrumb Navigation */}
@@ -166,229 +338,93 @@ export function ProductsListingClient({
         }
       />
 
-      {/* Mobile Filter Drawer Backdrop */}
-      {isMobileFilterOpen && (
-        <div
-          onClick={() => setIsMobileFilterOpen(false)}
-          className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 lg:hidden transition-opacity"
-        />
-      )}
-
-      {/* Main Grid: Left Filters + Right Products */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-        {/* ===================== LEFT SIDEBAR: FILTERS ===================== */}
-        <aside
-          className={`fixed lg:static top-0 right-0 bottom-0 z-50 lg:z-auto w-80 lg:w-full bg-white lg:bg-transparent shadow-2xl lg:shadow-none p-6 lg:p-0 overflow-y-auto lg:overflow-visible transition-transform duration-300 ease-in-out lg:translate-x-0 ${
-            isMobileFilterOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <div className="bg-white rounded-3xl lg:border border-pink-100/80 lg:p-6 lg:shadow-xs space-y-7">
-            {/* Filter Header */}
+      {/* Main Responsive Flex Layout */}
+      <div className="flex flex-col lg:flex-row gap-8 items-start">
+        {/* ===================== DESKTOP LEFT SIDEBAR: FILTERS ===================== */}
+        <aside className="hidden lg:block w-72 shrink-0">
+          <div className="bg-white rounded-3xl border border-pink-100/90 p-6 shadow-xs space-y-6 sticky top-24">
+            {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-pink-100">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-pink-600" />
-                <h3 className="font-serif font-bold text-stone-900 text-lg">Filters</h3>
+                <h3 className="font-serif font-bold text-stone-900 text-base">Filters</h3>
               </div>
-              <div className="flex items-center gap-2">
-                {isFiltered && (
-                  <button
-                    onClick={handleResetFilters}
-                    className="text-xs font-semibold text-pink-600 hover:text-pink-700 flex items-center gap-1 transition"
-                  >
-                    <RotateCcw className="w-3 h-3" /> Reset
-                  </button>
-                )}
-                {/* Mobile Close Button */}
+              {isFiltered && (
                 <button
-                  onClick={() => setIsMobileFilterOpen(false)}
-                  className="lg:hidden p-1.5 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100"
+                  onClick={handleResetFilters}
+                  className="text-xs font-semibold text-pink-600 hover:text-pink-700 flex items-center gap-1 transition"
                 >
-                  <X className="w-5 h-5" />
+                  <RotateCcw className="w-3 h-3" /> Reset
                 </button>
-              </div>
+              )}
             </div>
 
-            {/* Category Filter */}
-            <div className="space-y-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-stone-900 flex items-center justify-between">
-                <span>Categories</span>
-                <Tag className="w-3.5 h-3.5 text-pink-500" />
-              </label>
-
-              <div className="space-y-1.5">
-                {/* All Categories Option */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory("all")}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                    selectedCategory === "all"
-                      ? "bg-pink-600 text-white shadow-xs font-semibold"
-                      : "text-stone-700 hover:bg-pink-50/70 hover:text-pink-700"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    {selectedCategory === "all" && <Check className="w-3.5 h-3.5" />}
-                    All Categories
-                  </span>
-                  <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full ${
-                      selectedCategory === "all"
-                        ? "bg-white/20 text-white"
-                        : "bg-stone-100 text-stone-500"
-                    }`}
-                  >
-                    {initialProducts.length}
-                  </span>
-                </button>
-
-                {/* Individual Categories */}
-                {categories.map((cat) => {
-                  const isSelected = selectedCategory === cat.slug;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.slug)}
-                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${
-                        isSelected
-                          ? "bg-pink-600 text-white shadow-xs font-semibold"
-                          : "text-stone-700 hover:bg-pink-50/70 hover:text-pink-700"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        {isSelected && <Check className="w-3.5 h-3.5" />}
-                        {cat.name}
-                      </span>
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full ${
-                          isSelected
-                            ? "bg-white/20 text-white"
-                            : "bg-stone-100 text-stone-500"
-                        }`}
-                      >
-                        {cat.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Price Range Filter */}
-            <div className="space-y-4 pt-4 border-t border-pink-100">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider text-stone-900">
-                  Price Range
-                </label>
-                <span className="text-xs font-semibold text-pink-600">
-                  Rs. {minPrice.toLocaleString()} - Rs. {maxPrice.toLocaleString()}
-                </span>
-              </div>
-
-              {/* Price inputs */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[10px] text-stone-500 block mb-1">Min Price</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
-                      Rs.
-                    </span>
-                    <input
-                      type="number"
-                      min={minCatalogPrice}
-                      max={maxPrice}
-                      value={minPrice}
-                      onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value)))}
-                      className="w-full pl-8 pr-2 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-pink-500 focus:bg-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[10px] text-stone-500 block mb-1">Max Price</span>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 font-medium">
-                      Rs.
-                    </span>
-                    <input
-                      type="number"
-                      min={minPrice}
-                      max={maxCatalogPrice * 2}
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(Math.max(minPrice, Number(e.target.value)))}
-                      className="w-full pl-8 pr-2 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-pink-500 focus:bg-white"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Price Quick Presets */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMinPrice(minCatalogPrice);
-                    setMaxPrice(2500);
-                  }}
-                  className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-                    minPrice === minCatalogPrice && maxPrice === 2500
-                      ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                      : "border-stone-200 text-stone-600 hover:bg-pink-50"
-                  }`}
-                >
-                  Under Rs. 2.5k
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMinPrice(2500);
-                    setMaxPrice(4000);
-                  }}
-                  className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-                    minPrice === 2500 && maxPrice === 4000
-                      ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                      : "border-stone-200 text-stone-600 hover:bg-pink-50"
-                  }`}
-                >
-                  Rs. 2.5k - 4k
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMinPrice(4000);
-                    setMaxPrice(maxCatalogPrice);
-                  }}
-                  className={`text-[11px] px-2.5 py-1 rounded-full border transition ${
-                    minPrice === 4000 && maxPrice === maxCatalogPrice
-                      ? "bg-pink-100 border-pink-300 text-pink-700 font-semibold"
-                      : "border-stone-200 text-stone-600 hover:bg-pink-50"
-                  }`}
-                >
-                  Above Rs. 4k
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile Apply Button */}
-            <div className="pt-4 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterOpen(false)}
-                className="w-full py-3 bg-pink-600 text-white rounded-xl font-semibold text-sm shadow-md shadow-pink-200 active:scale-95 transition"
-              >
-                Apply Filters ({filteredProducts.length} Results)
-              </button>
-            </div>
+            {/* Desktop Filter Controls */}
+            {renderFilterControls(false)}
           </div>
         </aside>
 
+        {/* ===================== MOBILE FILTER DRAWER ===================== */}
+        {isMobileFilterOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+            {/* Backdrop */}
+            <div
+              onClick={() => setIsMobileFilterOpen(false)}
+              className="fixed inset-0 bg-stone-950/40 backdrop-blur-xs transition-opacity"
+            />
+
+            {/* Slide-in Panel */}
+            <div className="relative w-full max-w-xs sm:max-w-sm bg-white h-full shadow-2xl p-6 overflow-y-auto flex flex-col justify-between z-10 animate-in slide-in-from-right duration-300">
+              <div className="space-y-6">
+                {/* Drawer Header */}
+                <div className="flex items-center justify-between pb-4 border-b border-pink-100">
+                  <div className="flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-pink-600" />
+                    <h3 className="font-serif font-bold text-stone-900 text-lg">Filters</h3>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {isFiltered && (
+                      <button
+                        onClick={handleResetFilters}
+                        className="text-xs font-semibold text-pink-600 hover:text-pink-700 flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Reset
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setIsMobileFilterOpen(false)}
+                      className="p-1.5 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Mobile Filter Controls */}
+                {renderFilterControls(true)}
+              </div>
+
+              {/* Bottom Apply Button */}
+              <div className="pt-6 border-t border-stone-100 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="w-full py-3 bg-pink-600 hover:bg-pink-700 text-white rounded-2xl font-semibold text-sm shadow-md shadow-pink-200 active:scale-95 transition"
+                >
+                  Apply Filters ({filteredProducts.length} Results)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ===================== RIGHT SIDE: SEARCH BAR, SORT & PRODUCTS ===================== */}
-        <main className="lg:col-span-3 space-y-6">
+        <main className="flex-1 min-w-0 w-full space-y-6">
           {/* Top Search & Sort Controls Bar */}
           <div className="bg-white rounded-3xl p-4 sm:p-5 border border-pink-100/80 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -408,12 +444,12 @@ export function ProductsListingClient({
               </div>
 
               {/* Sort Selector & Mobile Filter Trigger */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {/* Mobile Filter Button */}
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterOpen(true)}
-                  className="lg:hidden flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-pink-50 text-pink-700 border border-pink-200 text-xs font-semibold shadow-2xs"
+                  className="lg:hidden flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-semibold shadow-2xs transition"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters</span>
@@ -423,21 +459,19 @@ export function ProductsListingClient({
                 </button>
 
                 {/* Sort Dropdown */}
-                <div className="relative flex-1 sm:flex-initial">
-                  <div className="relative">
-                    <select
-                      value={sortOption}
-                      onChange={(e) => setSortOption(e.target.value)}
-                      className="w-full sm:w-auto appearance-none bg-stone-50 border border-stone-200 text-stone-800 text-xs font-medium py-2.5 pl-3.5 pr-8 rounded-2xl focus:bg-white focus:border-pink-500 focus:outline-none transition cursor-pointer"
-                    >
-                      <option value="recommended">Recommended</option>
-                      <option value="a-z">A to Z</option>
-                      <option value="z-a">Z to A</option>
-                      <option value="low-to-high">Price: Low to High</option>
-                      <option value="high-to-low">Price: High to Low</option>
-                    </select>
-                    <ArrowUpDown className="w-3 h-3 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
+                <div className="relative">
+                  <select
+                    value={sortOption}
+                    onChange={(e) => setSortOption(e.target.value)}
+                    className="appearance-none bg-stone-50 hover:bg-stone-100/70 border border-stone-200 text-stone-800 text-xs font-medium py-2.5 pl-3.5 pr-8 rounded-2xl focus:bg-white focus:border-pink-500 focus:outline-none transition cursor-pointer"
+                  >
+                    <option value="recommended">Recommended</option>
+                    <option value="a-z">A to Z</option>
+                    <option value="z-a">Z to A</option>
+                    <option value="low-to-high">Price: Low to High</option>
+                    <option value="high-to-low">Price: High to Low</option>
+                  </select>
+                  <ArrowUpDown className="w-3.5 h-3.5 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -473,7 +507,7 @@ export function ProductsListingClient({
 
                 {(minPrice > minCatalogPrice || maxPrice < maxCatalogPrice) && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 font-medium text-[11px]">
-                    Price: Rs. {minPrice} - {maxPrice}
+                    Price: Rs. {minPrice.toLocaleString()} - {maxPrice.toLocaleString()}
                     <button
                       onClick={() => {
                         setMinPrice(minCatalogPrice);
@@ -500,7 +534,7 @@ export function ProductsListingClient({
 
           {/* ===================== PRODUCT GRID ===================== */}
           {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
