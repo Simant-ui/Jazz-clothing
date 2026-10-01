@@ -22,6 +22,7 @@ import {
   Minus,
   Trash2,
 } from "lucide-react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart, updateQuantity, removeFromCart } = useCart();
@@ -253,14 +254,22 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="mb-8">
-        <span className="text-xs font-bold uppercase tracking-wider text-pink-600">
-          Secure Checkout
-        </span>
-        <h1 className="text-3xl font-serif font-bold text-stone-900 mt-1">
-          Complete Your Order
-        </h1>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div className="mb-8 space-y-4">
+        <Breadcrumb
+          items={[
+            { label: "Products", href: "/products" },
+            { label: "Checkout" },
+          ]}
+        />
+        <div>
+          <span className="text-xs font-bold uppercase tracking-wider text-pink-600">
+            Secure Checkout
+          </span>
+          <h1 className="text-3xl font-serif font-bold text-stone-900 mt-1">
+            Complete Your Order
+          </h1>
+        </div>
       </div>
 
       <form onSubmit={handlePlaceOrder}>

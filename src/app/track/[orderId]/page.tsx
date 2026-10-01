@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { OrderDetailView, OrderDetail } from "@/components/OrderDetailView";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -57,13 +58,13 @@ export default async function OrderTrackDetailPage({ params, searchParams }: Pag
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-      <Link
-        href="/track"
-        className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:text-pink-700 transition"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" /> Back to Tracker Search
-      </Link>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      <Breadcrumb
+        items={[
+          { label: "Track Order", href: "/track" },
+          { label: `Order #${order.orderId}` },
+        ]}
+      />
 
       <OrderDetailView order={orderData} isNewSuccess={success === "true"} />
     </div>

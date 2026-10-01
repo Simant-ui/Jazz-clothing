@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Truck, Search, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 
 export default function TrackOrderPage() {
   const [orderIdInput, setOrderIdInput] = useState("");
@@ -24,7 +25,9 @@ export default function TrackOrderPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <Breadcrumb items={[{ label: "Track Order" }]} />
+
       <div className="text-center space-y-3 mb-10">
         <div className="w-14 h-14 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center mx-auto shadow-sm">
           <Truck className="w-7 h-7" />

@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ProductCard, ProductData } from "@/components/ProductCard";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import {
   Search,
   SlidersHorizontal,
@@ -148,7 +149,23 @@ export function ProductsListingClient({
   }, [initialProducts, selectedCategory, searchQuery, sortOption, minPrice, maxPrice]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      {/* Breadcrumb Navigation */}
+      <Breadcrumb
+        items={
+          selectedCategory !== "all"
+            ? [
+                { label: "Shop All Products", href: "/products" },
+                {
+                  label:
+                    categories.find((c) => c.slug === selectedCategory)?.name ||
+                    selectedCategory,
+                },
+              ]
+            : [{ label: "Shop All Products" }]
+        }
+      />
+
       {/* Mobile Filter Drawer Backdrop */}
       {isMobileFilterOpen && (
         <div

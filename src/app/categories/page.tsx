@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Sparkles, Layers } from "lucide-react";
+import { Sparkles, Layers, ArrowRight } from "lucide-react";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import type { Metadata } from "next";
 
 export const revalidate = 0;
@@ -21,15 +22,10 @@ export default async function CategoriesPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       {/* Header */}
       <div className="space-y-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-pink-600 hover:text-pink-700 transition"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Home
-        </Link>
+        <Breadcrumb items={[{ label: "Categories" }]} />
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 border-b border-pink-100 gap-4">
           <div>

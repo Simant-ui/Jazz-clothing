@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { useRouter } from "next/navigation";
 import { ProductCard, ProductColor, ProductData } from "@/components/ProductCard";
+import { Breadcrumb } from "@/components/Breadcrumb";
 import {
   ShoppingBag,
   Heart,
@@ -87,26 +88,17 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-stone-500">
-        <Link href="/" className="hover:text-pink-600 transition">
-          Home
-        </Link>
-        <span>/</span>
-        {product.category && (
-          <>
-            <Link
-              href={`/category/${product.category.slug}`}
-              className="hover:text-pink-600 transition"
-            >
-              {product.category.name}
-            </Link>
-            <span>/</span>
-          </>
-        )}
-        <span className="text-stone-800 font-medium truncate max-w-xs">{product.name}</span>
-      </nav>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-12">
+      {/* Breadcrumb Navigation */}
+      <Breadcrumb
+        items={[
+          { label: "Categories", href: "/categories" },
+          ...(product.category
+            ? [{ label: product.category.name, href: `/category/${product.category.slug}` }]
+            : []),
+          { label: product.name },
+        ]}
+      />
 
       {/* Main Product Showcase Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
