@@ -470,10 +470,10 @@ export default function CheckoutPage() {
                 <span>Payment Method</span>
               </h2>
 
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Fonepay Option */}
                 <label
-                  className={`p-4 rounded-2xl border-2 flex items-start gap-4 cursor-pointer transition-all ${
+                  className={`p-4 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
                     formData.paymentMethod === "fonepay"
                       ? "border-pink-500 bg-pink-50/50 shadow-xs"
                       : "border-stone-200 hover:border-pink-200 bg-white"
@@ -487,25 +487,20 @@ export default function CheckoutPage() {
                     onChange={() =>
                       setFormData({ ...formData, paymentMethod: "fonepay" })
                     }
-                    className="mt-1 text-pink-600 focus:ring-pink-500 w-4 h-4"
+                    className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
                   />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
-                      <QrCode className="w-4 h-4 text-pink-600" />
-                      <span>Fonepay Dynamic QR</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-100 text-pink-700">
-                        Instant
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-500 mt-1">
-                      Scan with any banking app, eSewa, IME Pay, or digital wallet. Real-time verification.
-                    </p>
+                  <div className="flex items-center">
+                    <img
+                      src="/fonepaylogo.png"
+                      alt="Fonepay"
+                      className="h-8 max-w-[130px] object-contain"
+                    />
                   </div>
                 </label>
 
                 {/* Cash on Delivery Option */}
                 <label
-                  className={`p-4 rounded-2xl border-2 flex items-start gap-4 cursor-pointer transition-all ${
+                  className={`p-4 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
                     formData.paymentMethod === "cash_on_delivery"
                       ? "border-pink-500 bg-pink-50/50 shadow-xs"
                       : "border-stone-200 hover:border-pink-200 bg-white"
@@ -519,16 +514,11 @@ export default function CheckoutPage() {
                     onChange={() =>
                       setFormData({ ...formData, paymentMethod: "cash_on_delivery" })
                     }
-                    className="mt-1 text-pink-600 focus:ring-pink-500 w-4 h-4"
+                    className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
                   />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
-                      <Banknote className="w-4 h-4 text-pink-600" />
-                      <span>Cash on Delivery (COD)</span>
-                    </div>
-                    <p className="text-xs text-stone-500 mt-1">
-                      Pay with cash when your parcel arrives at your doorstep.
-                    </p>
+                  <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
+                    <Banknote className="w-5 h-5 text-pink-600 shrink-0" />
+                    <span>Cash on Delivery</span>
                   </div>
                 </label>
               </div>
