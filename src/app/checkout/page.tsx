@@ -378,16 +378,13 @@ export default function CheckoutPage() {
                         onChange={() =>
                           setFormData({ ...formData, deliveryArea: "inside_valley" })
                         }
-                        className="text-pink-600 focus:ring-pink-500 w-4 h-4"
+                        className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
                       />
-                      <div>
-                        <div className="font-semibold text-sm text-stone-800">
-                          Inside Kathmandu Valley
-                        </div>
-                        <div className="text-xs text-stone-500">Kathmandu, Lalitpur, Bhaktapur</div>
+                      <div className="font-semibold text-sm text-stone-800">
+                        Inside Kathmandu Valley
                       </div>
                     </div>
-                    <span className="font-bold text-sm text-pink-600">
+                    <span className="font-bold text-sm text-pink-600 shrink-0 ml-2">
                       Rs. {deliveryRates.insideValley}
                     </span>
                   </label>
@@ -408,16 +405,13 @@ export default function CheckoutPage() {
                         onChange={() =>
                           setFormData({ ...formData, deliveryArea: "outside_valley" })
                         }
-                        className="text-pink-600 focus:ring-pink-500 w-4 h-4"
+                        className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
                       />
-                      <div>
-                        <div className="font-semibold text-sm text-stone-800">
-                          Outside Valley (All Nepal)
-                        </div>
-                        <div className="text-xs text-stone-500">Pokhara, Butwal, Biratnagar, etc.</div>
+                      <div className="font-semibold text-sm text-stone-800">
+                        Outside Kathmandu Valley (Overall Nepal)
                       </div>
                     </div>
-                    <span className="font-bold text-sm text-pink-600">
+                    <span className="font-bold text-sm text-pink-600 shrink-0 ml-2">
                       Rs. {deliveryRates.outsideValley}
                     </span>
                   </label>

@@ -274,7 +274,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
           <div className="border-t border-pink-100 pt-6 space-y-3 text-xs text-stone-600">
             <div className="flex items-center gap-3">
               <Truck className="w-4 h-4 text-pink-500 shrink-0" />
-              <span>Kathmandu Valley (Rs. 100) • Outside Valley (Rs. 200)</span>
+              <span>Inside Kathmandu Valley (Rs. 100) • Outside Kathmandu Valley (Overall Nepal) (Rs. 200)</span>
             </div>
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-4 h-4 text-pink-500 shrink-0" />
