@@ -98,10 +98,10 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
       />
 
       {/* Main Product Showcase Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-        {/* Left Side: Images for selected color */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-[3/4] sm:aspect-[4/5] rounded-3xl overflow-hidden bg-pink-50 border border-pink-100 shadow-lg">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left Side: Images for selected color (constrained to 500x500px max) */}
+        <div className="lg:col-span-6 flex flex-col items-center lg:items-start space-y-4 w-full">
+          <div className="relative w-full max-w-[500px] h-[360px] sm:h-[440px] lg:h-[500px] max-h-[500px] rounded-3xl overflow-hidden bg-pink-50/60 border border-pink-100 shadow-md">
             {hasDiscount && (
               <span className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-full text-xs font-bold bg-pink-600 text-white shadow-md">
                 {discountPercent}% OFF
@@ -116,12 +116,12 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
 
           {/* Color Images Thumbnails */}
           {colorImages.length > 1 && (
-            <div className="flex items-center gap-3 overflow-x-auto pb-2">
+            <div className="flex items-center gap-3 overflow-x-auto pb-2 w-full max-w-[500px]">
               {colorImages.map((img, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`relative w-20 h-24 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
+                  className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     activeImageIndex === idx
                       ? "border-pink-600 ring-2 ring-pink-200 scale-102"
                       : "border-pink-100 hover:border-pink-300 opacity-80 hover:opacity-100"
@@ -139,7 +139,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
         </div>
 
         {/* Right Side: Product Details & Controls */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-6 space-y-6 lg:sticky lg:top-24">
           <div>
             {product.category && (
               <span className="text-xs font-bold uppercase tracking-wider text-pink-500">
