@@ -8,12 +8,14 @@ datasource db {
 }
 
 model ProductCategory {
-  id        String    @id @default(uuid())
-  name      String    @db.VarChar(255)
-  slug      String    @unique @db.VarChar(255)
-  image     String?   @db.VarChar(500)
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
+  id             String    @id @default(uuid())
+  name           String    @db.VarChar(255)
+  slug           String    @unique @db.VarChar(255)
+  image          String?   @db.VarChar(500)
+  showOnHomepage Boolean   @default(true) @map("show_on_homepage")
+  showOnNavbar   Boolean   @default(true) @map("show_on_navbar")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
 
   products  Product[]
 

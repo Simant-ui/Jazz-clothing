@@ -15,6 +15,7 @@ export default async function HomePage() {
   const [settings, categories, allProducts] = await Promise.all([
     prisma.settings.findFirst(),
     prisma.productCategory.findMany({
+      where: { showOnHomepage: true },
       orderBy: { createdAt: "asc" },
     }),
     prisma.product.findMany({

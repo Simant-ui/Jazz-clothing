@@ -7,6 +7,9 @@ import { useState, useEffect } from "react";
 
 export function Navbar() {
   const { totalCount, setIsCartOpen } = useCart();
+  const [navbarCategories, setNavbarCategories] = useState<
+    Array<{ id: string; name: string; slug: string }>
+  >([]);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -14,6 +17,16 @@ export function Navbar() {
       setScrolled(window.scrollY > 20);
     };
     window.addEventListener("scroll", handleScroll);
+
+    fetch("/api/categories?navbar=true")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setNavbarCategories(data);
+        }
+      })
+      .catch((err) => console.error("Error fetching navbar categories", err));
+
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -63,30 +76,44 @@ export function Navbar() {
               >
                 Home
               </Link>
-              <Link
-                href="/category/dresses"
-                className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
-              >
-                Dresses
-              </Link>
-              <Link
-                href="/category/coord-sets"
-                className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
-              >
-                Co-ord Sets
-              </Link>
-              <Link
-                href="/category/tops-shirts"
-                className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
-              >
-                Tops
-              </Link>
-              <Link
-                href="/category/bottoms-pants"
-                className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
-              >
-                Bottoms
-              </Link>
+              {navbarCategories.length > 0 ? (
+                navbarCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    href={`/category/${cat.slug}`}
+                    className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
+                  >
+                    {cat.name}
+                  </Link>
+                ))
+              ) : (
+                <>
+                  <Link
+                    href="/category/dresses"
+                    className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
+                  >
+                    Dresses
+                  </Link>
+                  <Link
+                    href="/category/coord-sets"
+                    className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
+                  >
+                    Co-ord Sets
+                  </Link>
+                  <Link
+                    href="/category/tops-shirts"
+                    className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
+                  >
+                    Tops
+                  </Link>
+                  <Link
+                    href="/category/bottoms-pants"
+                    className="hover:text-pink-600 transition-colors py-1 hover:border-b-2 hover:border-pink-500"
+                  >
+                    Bottoms
+                  </Link>
+                </>
+              )}
               <Link
                 href="/track"
                 className="flex items-center gap-1.5 text-pink-600 hover:text-pink-700 font-semibold px-3 py-1 rounded-full bg-pink-50 border border-pink-200 hover:bg-pink-100 transition"

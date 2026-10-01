@@ -19,10 +19,11 @@ import {
 import Link from "next/link";
 
 export default function AdminDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"products" | "sections" | "orders" | "settings">(
-    "products"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "products" | "categories" | "orders" | "settings"
+  >("products");
   const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -38,19 +39,49 @@ export default function AdminDashboardPage() {
   const loadAllData = async () => {
     setLoading(true);
     try {
-      const [pRes, oRes, sRes] = await Promise.all([
+      const [pRes, cRes, oRes, sRes] = await Promise.all([
         fetch("/api/admin/products"),
+        fetch("/api/admin/categories"),
         fetch("/api/admin/orders"),
         fetch("/api/admin/settings"),
       ]);
-      const [pData, oData, sData] = await Promise.all([pRes.json(), oRes.json(), sRes.json()]);
+      const [pData, cData, oData, sData] = await Promise.all([
+        pRes.json(),
+        cRes.json(),
+        oRes.json(),
+        sRes.json(),
+      ]);
       setProducts(pData || []);
+      setCategories(cData || []);
       setOrders(oData || []);
       setSettings(sData || {});
     } catch (e) {
       console.error("Failed to load admin data", e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleCategoryVisibility = async (
+    categoryId: string,
+    field: "showOnHomepage" | "showOnNavbar",
+    value: boolean
+  ) => {
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: categoryId, [field]: value }),
+      });
+      if (res.ok) {
+        setCategories((prev) =>
+          prev.map((cat) => (cat.id === categoryId ? { ...cat, [field]: value } : cat))
+        );
+        setSaveMessage("Category visibility updated!");
+        setTimeout(() => setSaveMessage(""), 3000);
+      }
+    } catch (e) {
+      alert("Failed to update category visibility");
     }
   };
 
@@ -176,6 +207,18 @@ export default function AdminDashboardPage() {
         >
           <Package className="w-4 h-4" />
           <span>Products & Colors</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("categories")}
+          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition border-b-2 ${
+            activeTab === "categories"
+              ? "border-pink-600 text-pink-600 bg-pink-50/50"
+              : "border-transparent text-stone-600 hover:text-stone-900"
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>Categories ({categories.length})</span>
         </button>
 
         <button
@@ -403,7 +446,111 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* TAB 2: ORDERS MANAGER */}
+      {/* TAB: CATEGORIES VISIBILITY TOGGLES */}
+      {activeTab === "categories" && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl border border-pink-100 shadow-sm overflow-hidden p-6 sm:p-8 space-y-6">
+            <div>
+              <h2 className="text-xl font-serif font-bold text-stone-900">
+                Category Visibility Settings
+              </h2>
+              <p className="text-xs text-stone-500 mt-1">
+                Toggle where each category appears: on the <strong>Homepage</strong> showcase and/or in the <strong>Top Navbar</strong>.
+              </p>
+            </div>
+
+            <div className="divide-y divide-pink-50">
+              {categories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-4">
+                    {cat.image ? (
+                      <img
+                        src={cat.image}
+                        alt={cat.name}
+                        className="w-14 h-16 rounded-xl object-cover bg-pink-50 border border-pink-100 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-16 rounded-xl bg-pink-100 flex items-center justify-center text-pink-400 shrink-0">
+                        <Layers className="w-6 h-6" />
+                      </div>
+                    )}
+                    <div>
+                      <h3 className="font-serif font-bold text-base text-stone-900">
+                        {cat.name}
+                      </h3>
+                      <p className="text-xs text-stone-500 font-mono">/category/{cat.slug}</p>
+                      <span className="text-[11px] text-pink-600 font-semibold">
+                        {cat._count?.products ?? 0} designs attached
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Toggle Controls */}
+                  <div className="flex flex-wrap items-center gap-6 pt-2 sm:pt-0">
+                    {/* Homepage Toggle */}
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <span className="text-xs font-semibold text-stone-700">
+                        Show on Homepage:
+                      </span>
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(cat.showOnHomepage)}
+                          onChange={(e) =>
+                            handleToggleCategoryVisibility(
+                              cat.id,
+                              "showOnHomepage",
+                              e.target.checked
+                            )
+                          }
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-600"></div>
+                      </div>
+                    </label>
+
+                    {/* Navbar Toggle */}
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <span className="text-xs font-semibold text-stone-700">
+                        Show on Navbar:
+                      </span>
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(cat.showOnNavbar)}
+                          onChange={(e) =>
+                            handleToggleCategoryVisibility(
+                              cat.id,
+                              "showOnNavbar",
+                              e.target.checked
+                            )
+                          }
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-600"></div>
+                      </div>
+                    </label>
+
+                    <Link
+                      href={`/category/${cat.slug}`}
+                      target="_blank"
+                      className="p-2 text-stone-400 hover:text-pink-600 transition"
+                      title="View category page"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: ORDERS MANAGER */}
       {activeTab === "orders" && (
         <div className="space-y-4">
           <div className="bg-white rounded-3xl border border-pink-100 shadow-sm overflow-hidden">
