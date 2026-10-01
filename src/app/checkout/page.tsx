@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useCart } from "@/context/CartContext";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -53,17 +53,25 @@ export default function CheckoutPage() {
   // Fonepay Dynamic QR Modal State
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrString, setQrString] = useState("");
-  const [qrPrn, setQrPrn] = useState("");
+  const [paymentToken, setPaymentToken] = useState("");
+  const socketRef = useRef<WebSocket | null>(null);
+  const orderPlacedRef = useRef(false);
   const [qrAmount, setQrAmount] = useState(0);
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const [paymentVerified, setPaymentVerified] = useState(false);
   const [qrError, setQrError] = useState("");
+
+  const [fonepayEnabled, setFonepayEnabled] = useState(true);
 
   // Fetch store delivery charges
   useEffect(() => {
     fetch("/api/settings")
       .then((res) => res.json())
       .then((data) => {
+        if (data.fonepayEnabled === false) {
+          setFonepayEnabled(false);
+          setFormData((f) => ({ ...f, paymentMethod: "cash_on_delivery" }));
+        }
         if (data.insideValleyDeliveryCharge && data.outsideValleyDeliveryCharge) {
           setDeliveryRates({
             insideValley: Number(data.insideValleyDeliveryCharge),
@@ -122,17 +130,19 @@ export default function CheckoutPage() {
         });
         const data = await res.json();
         if (data.success && data.qrString) {
+          orderPlacedRef.current = false;
+          setPaymentVerified(false);
           setQrString(data.qrString);
-          setQrPrn(data.prn);
+          setPaymentToken(data.paymentToken);
           setQrAmount(grandTotal);
           setShowQrModal(true);
 
-          // If websocket URL returned, open socket connection
+          // Listen to Fonepay's websocket; any status change triggers a backend verification.
           if (data.websocketUrl) {
-            connectWebSocket(data.websocketUrl);
+            connectWebSocket(data.websocketUrl, data.paymentToken);
           }
         } else {
-          setQrError(data.message || "Failed to generate dynamic QR. Please try COD.");
+          setQrError(data.error || "Failed to generate QR. Please try Cash on Delivery.");
         }
       } catch (err: any) {
         setQrError(err.message || "Network error generating QR.");
@@ -145,54 +155,77 @@ export default function CheckoutPage() {
     }
   };
 
-  // WebSocket listener for live Fonepay payment notification
-  const connectWebSocket = (wsUrl: string) => {
-    try {
-      const socket = new WebSocket(wsUrl);
-      socket.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload.paymentStatus === "success" || payload.status === "SUCCESS") {
-            // Confirm from backend
-            handleVerifyPaymentStatus();
-          }
-        } catch (e) {
-          console.error("Socket parse error", e);
-        }
-      };
-    } catch (e) {
-      console.warn("WebSocket not supported or failed to connect", e);
-    }
+  const closeSocket = useCallback(() => {
+    socketRef.current?.close();
+    socketRef.current = null;
+  }, []);
+
+  useEffect(() => closeSocket, [closeSocket]);
+
+  const closeQrModal = () => {
+    closeSocket();
+    setShowQrModal(false);
   };
 
-  // Manual payment verification check
-  const handleVerifyPaymentStatus = async () => {
+  // Backend asks Fonepay whether the PRN is paid; if so, place the order.
+  const verifyPayment = async (token: string) => {
+    if (orderPlacedRef.current) return;
     setIsCheckingPayment(true);
     setQrError("");
     try {
       const res = await fetch("/api/payment/fonepay/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prn: qrPrn }),
+        body: JSON.stringify({ paymentToken: token }),
       });
       const data = await res.json();
       if (data.success && data.paymentStatus === "success") {
+        if (orderPlacedRef.current) return;
+        orderPlacedRef.current = true;
+        closeSocket();
         setPaymentVerified(true);
-        // Complete order placement
-        setTimeout(() => {
-          submitOrderToDatabase();
-        }, 1000);
+        submitOrderToDatabase(token);
+      } else if (!res.ok) {
+        setQrError(data.error || "Verification failed. Please try again.");
       } else {
-        setQrError("Payment not yet detected. If you completed payment, please wait 5 seconds and retry.");
+        setQrError("Payment not detected yet. If you have paid, wait a few seconds and press Check Status again.");
       }
-    } catch (e: any) {
-      setQrError("Verification request failed. Please click verify again.");
+    } catch {
+      setQrError("Verification request failed. Please press Check Status again.");
     } finally {
       setIsCheckingPayment(false);
     }
   };
 
-  const submitOrderToDatabase = async () => {
+  const connectWebSocket = (wsUrl: string, token: string) => {
+    closeSocket();
+    try {
+      const socket = new WebSocket(wsUrl);
+      socketRef.current = socket;
+      socket.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          const status =
+            typeof msg.transactionStatus === "string" ? JSON.parse(msg.transactionStatus) : msg;
+          const paid =
+            status.paymentSuccess === true ||
+            String(status.status ?? "").toLowerCase() === "success" ||
+            status.paymentStatus === "SUCCESS";
+          // Don't trust the socket alone: the backend re-verifies with Fonepay.
+          if (paid) verifyPayment(token);
+        } catch (e) {
+          console.error("Socket message parse error", e);
+        }
+      };
+      socket.onerror = () => console.warn("Fonepay websocket error; use Check Status instead");
+    } catch (e) {
+      console.warn("WebSocket failed to connect; use Check Status instead", e);
+    }
+  };
+
+  const handleVerifyPaymentStatus = () => verifyPayment(paymentToken);
+
+  const submitOrderToDatabase = async (token?: string) => {
     setIsSubmitting(true);
     try {
       const orderPayload = {
@@ -203,6 +236,7 @@ export default function CheckoutPage() {
         deliveryArea: formData.deliveryArea,
         specialRequest: formData.specialRequest,
         paymentMethod: formData.paymentMethod,
+        paymentToken: token,
         subtotal,
         deliveryCharge: deliveryFee,
         total: grandTotal,
@@ -226,9 +260,13 @@ export default function CheckoutPage() {
         clearCart();
         router.push(`/track/${data.orderId}?success=true`);
       } else {
+        orderPlacedRef.current = false;
+        setPaymentVerified(false);
         toast.error(data.error || "Order submission failed. Please try again.");
       }
     } catch (error: any) {
+      orderPlacedRef.current = false;
+      setPaymentVerified(false);
       toast.error("Failed to submit order. Please check your connection.");
     } finally {
       setIsSubmitting(false);
@@ -480,6 +518,7 @@ export default function CheckoutPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Fonepay Option */}
+                {fonepayEnabled && (
                 <label
                   className={`p-4 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
                     formData.paymentMethod === "fonepay"
@@ -505,6 +544,7 @@ export default function CheckoutPage() {
                     />
                   </div>
                 </label>
+                )}
 
                 {/* Cash on Delivery Option */}
                 <label
@@ -706,7 +746,7 @@ export default function CheckoutPage() {
           <div className="relative bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6 text-center transform transition-all animate-in fade-in zoom-in-95">
             {/* Close modal */}
             <button
-              onClick={() => setShowQrModal(false)}
+              onClick={closeQrModal}
               className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-pink-50 transition"
             >
               <X className="w-5 h-5" />
@@ -759,7 +799,7 @@ export default function CheckoutPage() {
               </div>
             ) : (
               <p className="text-xs text-stone-500 animate-pulse">
-                Listening for payment confirmation...
+                Waiting for payment — this updates automatically.
               </p>
             )}
 
@@ -780,14 +820,14 @@ export default function CheckoutPage() {
                   ) : (
                     <>
                       <CheckCircle className="w-4 h-4" />
-                      <span>I Have Completed Payment (Check Status)</span>
+                      <span>Check Status</span>
                     </>
                   )}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowQrModal(false)}
+                  onClick={closeQrModal}
                   className="w-full py-2 text-xs text-stone-500 hover:text-stone-800 transition"
                 >
                   Cancel or Choose Different Method

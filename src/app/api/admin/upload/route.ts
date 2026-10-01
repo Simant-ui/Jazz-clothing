@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { isAdminAuthenticated } from "@/lib/adminSession";
-import { IMAGE_TYPES, MAX_UPLOAD_BYTES, UPLOAD_DIR } from "@/lib/uploads";
+import { IMAGE_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, UPLOAD_DIR } from "@/lib/uploads";
 
 export async function POST(req: Request) {
   if (!(await isAdminAuthenticated())) {
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         );
       }
       if (file.size > MAX_UPLOAD_BYTES) {
-        return NextResponse.json({ error: `${file.name} is larger than 5MB` }, { status: 400 });
+        return NextResponse.json({ error: `${file.name} is larger than ${MAX_UPLOAD_LABEL}` }, { status: 400 });
       }
       const name = `${randomUUID()}${ext}`;
       await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueOrderId } from "@/lib/orderId";
+import { isFonepayEnabled, isFonepayPaid, readPaymentToken } from "@/lib/fonepay";
 
 export async function POST(req: Request) {
   try {
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
       subtotal,
       deliveryCharge,
       total,
+      paymentToken,
     } = body;
 
     // Basic validation
@@ -32,6 +34,25 @@ export async function POST(req: Request) {
         { error: "Order must contain at least one item" },
         { status: 400 }
       );
+    }
+
+    // Fonepay orders must carry a payment session that Fonepay confirms as paid, for exactly this total.
+    let paymentRef: string | null = null;
+    if (paymentMethod === "fonepay") {
+      if (!(await isFonepayEnabled())) {
+        return NextResponse.json({ error: "Fonepay payments are currently disabled" }, { status: 403 });
+      }
+      const token = readPaymentToken(paymentToken);
+      if (!token || Math.abs(token.amount - Number(total)) > 0.01) {
+        return NextResponse.json({ error: "Invalid payment session for this order" }, { status: 402 });
+      }
+      if (!(await isFonepayPaid(token.prn))) {
+        return NextResponse.json({ error: "Payment not confirmed by Fonepay yet" }, { status: 402 });
+      }
+      if (await prisma.order.findUnique({ where: { paymentRef: token.prn }, select: { id: true } })) {
+        return NextResponse.json({ error: "This payment was already used for an order" }, { status: 409 });
+      }
+      paymentRef = token.prn;
     }
 
     // Clean orderItems to ensure no images are stored, as requested by the user
@@ -56,6 +77,7 @@ export async function POST(req: Request) {
         deliveryArea,
         specialRequest: specialRequest ? specialRequest.trim() : null,
         paymentMethod,
+        paymentRef,
         orderStatus: "pending",
         orderItems: cleanedOrderItems,
         subtotal: Number(subtotal),

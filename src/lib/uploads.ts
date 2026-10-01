@@ -10,4 +10,4 @@ export const IMAGE_TYPES: Record<string, string> = {
   "image/avif": ".avif",
 };
 
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+export { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "./uploadLimits";

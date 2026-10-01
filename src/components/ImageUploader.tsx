@@ -2,8 +2,15 @@
 
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/uploadLimits";
 
 export async function uploadImages(files: File[]): Promise<string[]> {
+  const tooBig = files.find((f) => f.size > MAX_UPLOAD_BYTES);
+  if (tooBig) {
+    throw new Error(
+      `${tooBig.name} is ${(tooBig.size / 1024 / 1024).toFixed(2)}MB. Max size is ${MAX_UPLOAD_LABEL} per image.`
+    );
+  }
   const body = new FormData();
   files.forEach((f) => body.append("files", f));
   const res = await fetch("/api/admin/upload", { method: "POST", body });
@@ -77,6 +84,7 @@ export function ImageUploader({ value, onChange, label = "Image" }: ImageUploade
         className="hidden"
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
+      <p className="text-[11px] text-stone-400">Max {MAX_UPLOAD_LABEL} per image. JPG, PNG, WebP, GIF or AVIF.</p>
       {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );

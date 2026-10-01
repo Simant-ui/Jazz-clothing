@@ -55,7 +55,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
   }
 
   // Fetch related products of the same category
-  const related = await prisma.product.findMany({
+  const related = product.categoryId
+    ? await prisma.product.findMany({
     where: {
       categoryId: product.categoryId,
       id: { not: product.id },
@@ -67,7 +68,8 @@ export default async function ProductDetailPage({ params }: PageProps) {
       },
     },
     orderBy: { createdAt: "desc" },
-  });
+  })
+    : [];
 
   const productData: ProductData = {
     id: product.id,
@@ -102,7 +104,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
     description: product.description,
     sku: product.sku,
     image: productImages(product.colors).map((u) => new URL(u, SITE_URL).toString()),
-    category: product.category.name,
+    category: product.category?.name,
     brand: { "@type": "Brand", name: SITE_NAME },
     offers: {
       "@type": "Offer",

@@ -25,7 +25,7 @@ model ProductCategory {
 model Product {
   id          String          @id @default(uuid())
   name        String          @db.VarChar(255)
-  categoryId  String          @map("category_id") @db.VarChar(100)
+  categoryId  String?         @map("category_id") @db.VarChar(100)
   price       Decimal         @db.Decimal(10, 2)
   offerPrice  Decimal?        @map("offer_price") @db.Decimal(10, 2)
   colors      Json            // Array of: { colorCode: string, name: string, images: string[] }
@@ -36,7 +36,7 @@ model Product {
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
 
-  category    ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category    ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@map("products")
 }
@@ -64,6 +64,7 @@ model Order {
   deliveryArea    String   @default("inside_valley") @map("delivery_area") @db.VarChar(50) // inside_valley | outside_valley
   specialRequest  String?  @map("special_request") @db.Text
   paymentMethod   String   @map("payment_method") @db.VarChar(50) // fonepay | cash_on_delivery
+  paymentRef      String?  @unique @map("payment_ref") @db.VarChar(100) // Fonepay PRN once paid
   orderStatus     String   @default("pending") @map("order_status") @db.VarChar(50) // pending | confirmed | processing | delivered | cancelled
   orderItems      Json     @map("order_items") // Array of: { productId, productName, productPrice, productQuantity, selectedColor?: string }
   subtotal        Decimal  @db.Decimal(10, 2)

@@ -24,7 +24,7 @@ export interface ProductData {
   category?: {
     name: string;
     slug: string;
-  };
+  } | null;
 }
 
 export function ProductCard({ product }: { product: ProductData }) {

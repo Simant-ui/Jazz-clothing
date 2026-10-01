@@ -1,28 +1,26 @@
 import { NextResponse } from "next/server";
-import { requestFonepayDynamicQr } from "@/lib/fonepay";
+import { isFonepayEnabled, requestFonepayDynamicQr } from "@/lib/fonepay";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { amount, remarks } = body;
-
-    if (!amount || amount <= 0) {
-      return NextResponse.json(
-        { error: "Invalid amount specified for QR payment" },
-        { status: 400 }
-      );
+    if (!(await isFonepayEnabled())) {
+      return NextResponse.json({ error: "Fonepay payments are currently disabled" }, { status: 403 });
     }
 
-    const result = await requestFonepayDynamicQr({
-      amount: Number(amount),
-      remarks: remarks || "Daisy Hub Order",
-    });
+    const { amount, remarks } = await req.json();
+    const value = Number(amount);
 
-    return NextResponse.json(result);
+    if (!value || value <= 0) {
+      return NextResponse.json({ error: "Invalid amount specified for QR payment" }, { status: 400 });
+    }
+
+    const result = await requestFonepayDynamicQr({ amount: value, remarks });
+    return NextResponse.json({ success: true, ...result });
   } catch (error: any) {
+    console.error("Fonepay initiate failed:", error.message);
     return NextResponse.json(
-      { error: "Failed to initiate Fonepay payment", details: error.message },
-      { status: 500 }
+      { success: false, error: "Could not generate Fonepay QR. Please try again or choose Cash on Delivery." },
+      { status: 502 }
     );
   }
 }

@@ -7,6 +7,7 @@ export async function GET() {
     return NextResponse.json({
       insideValleyDeliveryCharge: Number(settings?.insideValleyDeliveryCharge ?? 100),
       outsideValleyDeliveryCharge: Number(settings?.outsideValleyDeliveryCharge ?? 200),
+      fonepayEnabled: (settings?.fonepayConfig as { enabled?: boolean } | null)?.enabled !== false,
     });
   } catch (error: any) {
     return NextResponse.json(

@@ -94,7 +94,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-stone-50">
         <p className="text-sm text-stone-600">{error}</p>
-        <Link href="/admin" className="text-sm font-semibold text-pink-600 hover:underline">
+        <Link href="/admin?tab=orders" className="text-sm font-semibold text-pink-600 hover:underline">
           Back to admin
         </Link>
       </div>
@@ -117,7 +117,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
         <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
-              href="/admin"
+              href="/admin?tab=orders"
               className="p-2 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
               aria-label="Back to orders"
             >

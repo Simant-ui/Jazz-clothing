@@ -1,21 +1,18 @@
 import { NextResponse } from "next/server";
-import { checkFonepayPaymentStatus } from "@/lib/fonepay";
+import { isFonepayPaid, readPaymentToken } from "@/lib/fonepay";
 
+/** Called when the websocket reports a status change, or when the customer clicks "Check Status". */
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { prn } = body;
-
-    if (!prn) {
-      return NextResponse.json({ error: "Missing PRN parameter" }, { status: 400 });
+    const { paymentToken } = await req.json();
+    const token = readPaymentToken(paymentToken);
+    if (!token) {
+      return NextResponse.json({ error: "Invalid or expired payment session" }, { status: 400 });
     }
 
-    const result = await checkFonepayPaymentStatus(prn);
-    return NextResponse.json(result);
+    const paid = await isFonepayPaid(token.prn);
+    return NextResponse.json({ success: true, paymentStatus: paid ? "success" : "pending" });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: "Failed to verify Fonepay transaction", details: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to verify Fonepay transaction" }, { status: 500 });
   }
 }

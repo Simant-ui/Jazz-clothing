@@ -1533,9 +1533,12 @@ export default function AdminDashboardPage() {
                       <div>
 <label className="block text-xs font-semibold text-stone-700 mb-1">Category</label>
 <Select
-                        value={editingProduct.categoryId}
-                        onChange={(v) => setEditingProduct({ ...editingProduct, categoryId: v })}
-                        options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                        value={editingProduct.categoryId || ""}
+                        onChange={(v) => setEditingProduct({ ...editingProduct, categoryId: v || null })}
+                        options={[
+                          { value: "", label: "No category" },
+                          ...categories.map((c) => ({ value: c.id, label: c.name })),
+                        ]}
                       />
 </div>
                       <div>
@@ -2351,7 +2354,7 @@ export default function AdminDashboardPage() {
         title={`Delete ${deleteTarget?.kind ?? "item"}?`}
         message={
           <>
-            Are you sure you want to delete <strong>{deleteTarget?.label}</strong>? This cannot be undone.
+            Are you sure you want to delete <strong>{deleteTarget?.label}</strong>? {deleteTarget?.kind === "category" ? "Its products will be kept but left without a category." : "This cannot be undone."}
           </>
         }
         loading={deletingTarget}
@@ -2434,6 +2437,20 @@ export default function AdminDashboardPage() {
                   <p className="text-xs text-stone-500">
                     Optional live setup. Leave blank to automatically use the sandbox simulator for instant testing.
                   </p>
+                </div>
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-semibold text-stone-900">Enable Fonepay payments</p>
+                    <p className="text-xs text-stone-500">
+                      When off, customers only see Cash on Delivery at checkout.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={settings.fonepayConfig?.enabled !== false}
+                    onChange={(v) =>
+                      setSettings({ ...settings, fonepayConfig: { ...settings.fonepayConfig, enabled: v } })
+                    }
+                  />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {(

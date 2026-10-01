@@ -16,7 +16,7 @@ export async function PUT(req: Request, { params }: Params) {
       where: { id },
       data: {
         name,
-        categoryId,
+        categoryId: categoryId || null,
         price: Number(price),
         offerPrice: offerPrice !== undefined && offerPrice !== null ? Number(offerPrice) : null,
         colors: colors || [],
