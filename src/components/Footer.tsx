@@ -122,8 +122,9 @@ export async function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-4">
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <div className="flex flex-col items-center sm:items-start gap-3">
             <span className="text-stone-400 font-medium">Payments Accepted:</span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4">
             <span className="flex items-center gap-2 bg-white rounded-lg px-3 py-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/fonepaylogo.png" alt="Fonepay" className="h-5 w-auto" />
@@ -132,6 +133,7 @@ export async function Footer() {
               <Banknote className="w-4 h-4 text-pink-400" />
               Cash on Delivery
             </span>
+            </div>
           </div>
           <p>© {new Date().getFullYear()} Daisy Hub. All rights reserved.</p>
         </div>
