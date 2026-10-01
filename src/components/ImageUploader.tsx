@@ -4,19 +4,35 @@ import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2, Upload } from "lucide-react";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/uploadLimits";
 
-export async function uploadImages(files: File[]): Promise<string[]> {
-  const tooBig = files.find((f) => f.size > MAX_UPLOAD_BYTES);
-  if (tooBig) {
-    throw new Error(
-      `${tooBig.name} is ${(tooBig.size / 1024 / 1024).toFixed(2)}MB. Max size is ${MAX_UPLOAD_LABEL} per image.`
-    );
+export interface UploadResult {
+  urls: string[];
+  /** Per-file problems (too large, wrong type); the other files are still uploaded. */
+  errors: string[];
+}
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+
+/** Validates each file (type + max size) before upload, then uploads only the valid ones. */
+export async function uploadImages(files: File[]): Promise<UploadResult> {
+  const errors: string[] = [];
+  const valid: File[] = [];
+  for (const f of files) {
+    if (!ALLOWED_TYPES.includes(f.type)) {
+      errors.push(`${f.name}: only JPG, PNG, WebP, GIF or AVIF images are allowed.`);
+    } else if (f.size > MAX_UPLOAD_BYTES) {
+      errors.push(`${f.name} is ${(f.size / 1024 / 1024).toFixed(2)}MB. Max size is ${MAX_UPLOAD_LABEL} per image.`);
+    } else {
+      valid.push(f);
+    }
   }
+  if (valid.length === 0) return { urls: [], errors };
+
   const body = new FormData();
-  files.forEach((f) => body.append("files", f));
+  valid.forEach((f) => body.append("files", f));
   const res = await fetch("/api/admin/upload", { method: "POST", body });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Upload failed");
-  return data.urls as string[];
+  return { urls: data.urls as string[], errors: [...errors, ...((data.errors as string[]) || [])] };
 }
 
 interface ImageUploaderProps {
@@ -36,8 +52,9 @@ export function ImageUploader({ value, onChange, label = "Image" }: ImageUploade
     setUploading(true);
     setError("");
     try {
-      const [url] = await uploadImages([file]);
-      onChange(url);
+      const { urls, errors } = await uploadImages([file]);
+      if (urls[0]) onChange(urls[0]);
+      if (errors.length) setError(errors.join(" "));
     } catch (e: any) {
       setError(e.message);
     } finally {

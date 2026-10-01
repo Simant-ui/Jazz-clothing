@@ -156,6 +156,7 @@ export default function AdminDashboardPage() {
     showOnNavbar: true,
   });
 
+  const [verifyingFonepay, setVerifyingFonepay] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
 
   // Order status filter
@@ -242,11 +243,11 @@ export default function AdminDashboardPage() {
         sRes.json(),
         mRes.json(),
       ]);
-      setProducts(pData || []);
-      setCategories(cData || []);
-      setOrders(oData || []);
+      setProducts(Array.isArray(pData) ? pData : []);
+      setCategories(Array.isArray(cData) ? cData : []);
+      setOrders(Array.isArray(oData) ? oData : []);
       setMessages(Array.isArray(mData) ? mData : []);
-      setSettings(sData || {});
+      setSettings(sData && !sData.error ? sData : {});
       setHomepageSections(sData?.homepageSections || []);
     } catch (e) {
       console.error("Failed to load admin data", e);
@@ -400,14 +401,17 @@ export default function AdminDashboardPage() {
     setUploadingColor(color);
     setUploadError("");
     try {
-      const urls = await uploadImages(Array.from(files));
-      const current: string[] = editingProduct.colors[color].images || [];
-      updateColor(color, {
-        images:
-          replace && image !== undefined
-            ? current.map((img, i) => (i === image ? urls[0] : img))
-            : [...current, ...urls],
-      });
+      const { urls, errors } = await uploadImages(Array.from(files));
+      if (errors.length) setUploadError(errors.join(" "));
+      if (urls.length > 0) {
+        const current: string[] = editingProduct.colors[color].images || [];
+        updateColor(color, {
+          images:
+            replace && image !== undefined
+              ? current.map((img, i) => (i === image ? urls[0] : img))
+              : [...current, ...urls],
+        });
+      }
     } catch (e: any) {
       setUploadError(e.message);
     } finally {
@@ -676,7 +680,8 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         showFeedback(successMessage);
       } else {
-        toast.error("Failed to save settings");
+        const data = await res.json().catch(() => ({}));
+        toast.error(data.error || "Failed to save settings");
       }
     } catch {
       toast.error("Failed to save settings");
@@ -1613,6 +1618,9 @@ export default function AdminDashboardPage() {
                     className="hidden"
                     onChange={(e) => handleImageFiles(e.target.files, true)}
                   />
+                  <p className="text-[11px] text-stone-400">
+                    Max 1MB per image. When uploading several at once, larger files are skipped and the rest are still added.
+                  </p>
                   {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
 
                   <div className="space-y-4">
@@ -2435,7 +2443,7 @@ export default function AdminDashboardPage() {
                 <div>
                   <h2 className="text-lg font-serif font-bold text-stone-900">Fonepay API Credentials</h2>
                   <p className="text-xs text-stone-500">
-                    Optional live setup. Leave blank to automatically use the sandbox simulator for instant testing.
+                    Credentials are verified by generating a Rs. 1 test QR, and are only saved if Fonepay accepts them.
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-4 rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3">
@@ -2479,13 +2487,16 @@ export default function AdminDashboardPage() {
                   ))}
                 </div>
                 <button
-                  onClick={() =>
-                    handleSaveSettings({ fonepayConfig: settings.fonepayConfig }, "Fonepay settings saved!")
-                  }
-                  className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs shadow-md shadow-pink-200 flex items-center gap-1.5 cursor-pointer"
+                  disabled={verifyingFonepay}
+                  onClick={async () => {
+                    setVerifyingFonepay(true);
+                    await handleSaveSettings({ fonepayConfig: settings.fonepayConfig }, "Fonepay verified (Rs. 1 test QR generated) and saved!");
+                    setVerifyingFonepay(false);
+                  }}
+                  className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs shadow-md shadow-pink-200 flex items-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-wait"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save Fonepay Settings</span>
+                  <span>{verifyingFonepay ? "Verifying with Fonepay..." : "Verify & Save Fonepay Settings"}</span>
                 </button>
               </>
             )}

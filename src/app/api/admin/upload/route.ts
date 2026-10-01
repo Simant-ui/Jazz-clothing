@@ -19,24 +19,25 @@ export async function POST(req: Request) {
 
     await mkdir(UPLOAD_DIR, { recursive: true });
     const urls: string[] = [];
+    const errors: string[] = [];
 
+    // Validate each file on its own: valid ones are saved, invalid ones are reported back.
     for (const file of files) {
       const ext = IMAGE_TYPES[file.type];
       if (!ext) {
-        return NextResponse.json(
-          { error: `${file.name}: only JPG, PNG, WebP, GIF or AVIF images are allowed` },
-          { status: 400 }
-        );
+        errors.push(`${file.name}: only JPG, PNG, WebP, GIF or AVIF images are allowed.`);
+        continue;
       }
       if (file.size > MAX_UPLOAD_BYTES) {
-        return NextResponse.json({ error: `${file.name} is larger than ${MAX_UPLOAD_LABEL}` }, { status: 400 });
+        errors.push(`${file.name} is larger than ${MAX_UPLOAD_LABEL}.`);
+        continue;
       }
       const name = `${randomUUID()}${ext}`;
       await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
       urls.push(`/uploads/${name}`);
     }
 
-    return NextResponse.json({ urls });
+    return NextResponse.json({ urls, errors });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

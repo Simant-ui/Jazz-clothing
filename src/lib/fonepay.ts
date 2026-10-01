@@ -66,6 +66,7 @@ export interface FonepayDynamicQrResult {
   websocketUrl: string | null;
   prn: string;
   paymentToken: string;
+  merchantCode: string;
   isSimulated: boolean;
 }
 
@@ -81,10 +82,23 @@ export async function requestFonepayDynamicQr(params: {
   if (!creds) {
     if (!sandboxAllowed()) throw new Error("Fonepay is not configured");
     const qrString = `00020101021226580010np.fonepay0112DAISYHUB015204549953035245405${amountStr}5802NP5908DAISYHUB6009KATHMANDU62190115${prn.slice(0, 15)}6304ABCD`;
-    return { qrString, websocketUrl: null, prn, paymentToken: signPaymentToken(prn, params.amount), isSimulated: true };
+    return { qrString, websocketUrl: null, prn, paymentToken: signPaymentToken(prn, params.amount), merchantCode: "DAISYHUB01", isSimulated: true };
   }
 
-  const remarks1 = (params.remarks || "Daisy Hub Order").trim().slice(0, 25) || "Daisy Hub Order";
+  const { qrString, websocketUrl } = await generateQrWithCreds(creds, prn, amountStr, params.remarks);
+  return {
+    qrString,
+    websocketUrl,
+    prn,
+    paymentToken: signPaymentToken(prn, params.amount),
+    merchantCode: creds.merchantCode,
+    isSimulated: false,
+  };
+}
+
+/** Calls Fonepay's QR generation API. Throws Error(<Fonepay's message>) on any failure. */
+async function generateQrWithCreds(creds: FonepayCreds, prn: string, amountStr: string, remarks?: string) {
+  const remarks1 = (remarks || "Daisy Hub Order").trim().slice(0, 25) || "Daisy Hub Order";
   const remarks2 = "via QR";
   const dataValidation = generateHMAC(
     creds.apiKey,
@@ -108,16 +122,14 @@ export async function requestFonepayDynamicQr(params: {
   });
   const data = await res.json();
   if (!data.success || !data.qrMessage) {
-    throw new Error(data.message || "Fonepay did not return a QR");
+    throw new Error(String(data.message || "Fonepay did not return a QR").trim());
   }
+  return { qrString: data.qrMessage as string, websocketUrl: (data.thirdpartyQrWebSocketUrl as string) || null };
+}
 
-  return {
-    qrString: data.qrMessage,
-    websocketUrl: data.thirdpartyQrWebSocketUrl || null,
-    prn,
-    paymentToken: signPaymentToken(prn, params.amount),
-    isSimulated: false,
-  };
+/** Admin "save credentials" check: generate a Rs. 1 QR with the given credentials. Throws if it fails. */
+export async function testFonepayCredentials(creds: FonepayCreds): Promise<void> {
+  await generateQrWithCreds(creds, crypto.randomUUID(), "1.00", "Credential test");
 }
 
 /** Step 3: ask Fonepay whether this PRN has been paid. Returns false on any error. */

@@ -67,7 +67,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         createPortal(
       <div
         aria-live="polite"
-        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[2000] flex flex-col gap-3 w-[calc(100vw-2rem)] sm:w-96 pointer-events-none"
+        className="flex flex-col gap-3 pointer-events-none"
+        style={{
+          position: "fixed",
+          bottom: 20,
+          right: 16,
+          zIndex: 2000,
+          width: "min(24rem, calc(100vw - 2rem))",
+        }}
       >
         {toasts.map((t) => {
           const { icon: Icon, accent, bar, iconBg } = STYLES[t.type];

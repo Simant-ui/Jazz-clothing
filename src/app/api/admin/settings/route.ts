@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { testFonepayCredentials } from "@/lib/fonepay";
 
 export async function GET() {
   try {
@@ -20,6 +21,34 @@ export async function PUT(req: Request) {
       fonepayConfig,
       smtpConfig,
     } = body;
+
+    // Fonepay credentials are only saved if a Rs. 1 test QR can be generated with them.
+    if (fonepayConfig) {
+      const keys = ["merchantCode", "username", "password", "apiKey"] as const;
+      const filled = keys.filter((k) => String(fonepayConfig[k] ?? "").trim());
+      if (filled.length > 0) {
+        if (filled.length < keys.length) {
+          return NextResponse.json(
+            { error: "Enter merchant code, username, password and API key (or leave all four blank)." },
+            { status: 400 }
+          );
+        }
+        try {
+          await testFonepayCredentials({
+            merchantCode: fonepayConfig.merchantCode.trim(),
+            username: fonepayConfig.username.trim(),
+            password: fonepayConfig.password,
+            apiKey: fonepayConfig.apiKey.trim(),
+          });
+        } catch (e: any) {
+          const cause = e.cause?.code ? ` (${e.cause.code})` : "";
+          return NextResponse.json(
+            { error: `Fonepay rejected these credentials: ${e.message}${cause}. Settings were not saved.` },
+            { status: 400 }
+          );
+        }
+      }
+    }
 
     let settings = await prisma.settings.findFirst();
 

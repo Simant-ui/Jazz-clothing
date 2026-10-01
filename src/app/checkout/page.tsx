@@ -21,9 +21,14 @@ import {
   Plus,
   Minus,
   Trash2,
+  Clock,
+  Smartphone,
+  RefreshCw,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { useToast } from "@/components/Toast";
+
+const QR_VALIDITY_SECONDS = 300;
 
 export default function CheckoutPage() {
   const toast = useToast();
@@ -60,6 +65,11 @@ export default function CheckoutPage() {
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
   const [paymentVerified, setPaymentVerified] = useState(false);
   const [qrError, setQrError] = useState("");
+  const [qrScanned, setQrScanned] = useState(false);
+  const [qrExpired, setQrExpired] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(QR_VALIDITY_SECONDS);
+  const [merchantCode, setMerchantCode] = useState("");
+  const [wsState, setWsState] = useState<"none" | "connecting" | "open" | "closed">("none");
 
   const [fonepayEnabled, setFonepayEnabled] = useState(true);
 
@@ -110,45 +120,57 @@ export default function CheckoutPage() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Asks the backend for a Fonepay QR + websocket URL and opens the payment modal.
+  const startFonepayPayment = async () => {
+    setIsSubmitting(true);
+    setQrError("");
+    try {
+      const res = await fetch("/api/payment/fonepay/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: grandTotal,
+          remarks: `DaisyHub-${formData.customerName.slice(0, 10)}`,
+        }),
+      });
+      const data = await res.json();
+      if (data.success && data.qrString) {
+        closeSocket();
+        orderPlacedRef.current = false;
+        setPaymentVerified(false);
+        setQrScanned(false);
+        setQrExpired(false);
+        setSecondsLeft(QR_VALIDITY_SECONDS);
+        setQrString(data.qrString);
+        setPaymentToken(data.paymentToken);
+        setMerchantCode(data.merchantCode || "");
+        setQrAmount(grandTotal);
+        setShowQrModal(true);
+
+        // Listen to Fonepay's websocket; scan events update the UI, payment events trigger backend verification.
+        if (data.websocketUrl) {
+          connectWebSocket(data.websocketUrl, data.paymentToken);
+        } else {
+          console.warn("[Fonepay] No websocket URL returned for this QR; live scan status unavailable");
+          setWsState("none");
+        }
+      } else {
+        toast.error(data.error || "Failed to generate QR. Please try Cash on Delivery.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Network error generating QR.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     if (cart.length === 0) return;
 
     if (formData.paymentMethod === "fonepay") {
-      // Initiate Fonepay dynamic QR
-      setIsSubmitting(true);
-      setQrError("");
-      try {
-        const res = await fetch("/api/payment/fonepay/initiate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amount: grandTotal,
-            remarks: `DaisyHub-${formData.customerName.slice(0, 10)}`,
-          }),
-        });
-        const data = await res.json();
-        if (data.success && data.qrString) {
-          orderPlacedRef.current = false;
-          setPaymentVerified(false);
-          setQrString(data.qrString);
-          setPaymentToken(data.paymentToken);
-          setQrAmount(grandTotal);
-          setShowQrModal(true);
-
-          // Listen to Fonepay's websocket; any status change triggers a backend verification.
-          if (data.websocketUrl) {
-            connectWebSocket(data.websocketUrl, data.paymentToken);
-          }
-        } else {
-          setQrError(data.error || "Failed to generate QR. Please try Cash on Delivery.");
-        }
-      } catch (err: any) {
-        setQrError(err.message || "Network error generating QR.");
-      } finally {
-        setIsSubmitting(false);
-      }
+      startFonepayPayment();
     } else {
       // Direct Cash on Delivery placement
       submitOrderToDatabase();
@@ -167,11 +189,30 @@ export default function CheckoutPage() {
     setShowQrModal(false);
   };
 
+  // QR validity countdown
+  useEffect(() => {
+    if (!showQrModal || paymentVerified || qrExpired) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((s) => {
+        if (s <= 1) {
+          clearInterval(timer);
+          closeSocket();
+          setQrExpired(true);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [showQrModal, paymentVerified, qrExpired, closeSocket]);
+
   // Backend asks Fonepay whether the PRN is paid; if so, place the order.
-  const verifyPayment = async (token: string) => {
+  const verifyPayment = async (token: string, silent = false) => {
     if (orderPlacedRef.current) return;
-    setIsCheckingPayment(true);
-    setQrError("");
+    if (!silent) {
+      setIsCheckingPayment(true);
+      setQrError("");
+    }
     try {
       const res = await fetch("/api/payment/fonepay/verify", {
         method: "POST",
@@ -185,28 +226,43 @@ export default function CheckoutPage() {
         closeSocket();
         setPaymentVerified(true);
         submitOrderToDatabase(token);
+      } else if (silent) {
+        // background check: stay quiet until paid
       } else if (!res.ok) {
         setQrError(data.error || "Verification failed. Please try again.");
       } else {
         setQrError("Payment not detected yet. If you have paid, wait a few seconds and press Check Status again.");
       }
     } catch {
-      setQrError("Verification request failed. Please press Check Status again.");
+      if (!silent) setQrError("Verification request failed. Please press Check Status again.");
     } finally {
-      setIsCheckingPayment(false);
+      if (!silent) setIsCheckingPayment(false);
     }
   };
 
   const connectWebSocket = (wsUrl: string, token: string) => {
     closeSocket();
+    setWsState("connecting");
     try {
       const socket = new WebSocket(wsUrl);
       socketRef.current = socket;
+      socket.onopen = () => {
+        console.log("[Fonepay] WebSocket connected");
+        setWsState("open");
+      };
       socket.onmessage = (event) => {
+        console.log("[Fonepay] WS message:", event.data);
         try {
           const msg = JSON.parse(event.data);
-          const status =
-            typeof msg.transactionStatus === "string" ? JSON.parse(msg.transactionStatus) : msg;
+          let status = msg;
+          if (typeof msg.transactionStatus === "string") {
+            try {
+              status = JSON.parse(msg.transactionStatus);
+            } catch {
+              status = msg;
+            }
+          }
+          if (status.qrVerified === true || status.scanned === true) setQrScanned(true);
           const paid =
             status.paymentSuccess === true ||
             String(status.status ?? "").toLowerCase() === "success" ||
@@ -214,14 +270,31 @@ export default function CheckoutPage() {
           // Don't trust the socket alone: the backend re-verifies with Fonepay.
           if (paid) verifyPayment(token);
         } catch (e) {
-          console.error("Socket message parse error", e);
+          console.error("[Fonepay] WS message parse error", e);
         }
       };
-      socket.onerror = () => console.warn("Fonepay websocket error; use Check Status instead");
+      socket.onerror = (e) => {
+        console.warn("[Fonepay] WebSocket error; falling back to background checks", e);
+        setWsState("closed");
+      };
+      socket.onclose = (e) => {
+        console.log("[Fonepay] WebSocket closed", e.code, e.reason);
+        setWsState("closed");
+      };
     } catch (e) {
-      console.warn("WebSocket failed to connect; use Check Status instead", e);
+      console.warn("[Fonepay] WebSocket failed to connect", e);
+      setWsState("closed");
     }
   };
+
+  // Fallback: if the live connection isn't open, quietly check with Fonepay every few seconds.
+  useEffect(() => {
+    if (!showQrModal || paymentVerified || qrExpired || !paymentToken) return;
+    if (wsState === "open" || wsState === "connecting") return;
+    const poll = setInterval(() => verifyPayment(paymentToken, true), 5000);
+    return () => clearInterval(poll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showQrModal, paymentVerified, qrExpired, paymentToken, wsState]);
 
   const handleVerifyPaymentStatus = () => verifyPayment(paymentToken);
 
@@ -742,98 +815,117 @@ export default function CheckoutPage() {
 
       {/* Fonepay Dynamic QR Modal */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
-          <div className="relative bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6 text-center transform transition-all animate-in fade-in zoom-in-95">
-            {/* Close modal */}
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start sm:items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm">
+          <div className="relative bg-white rounded-[2rem] w-full max-w-md shadow-2xl overflow-hidden my-auto">
             <button
               onClick={closeQrModal}
-              className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-pink-50 transition"
+              aria-label="Close"
+              className="absolute top-5 right-5 p-1.5 text-slate-400 hover:text-slate-700 rounded-full hover:bg-slate-100 transition cursor-pointer z-10"
             >
               <X className="w-5 h-5" />
             </button>
 
-            {/* Header */}
-            <div>
-              <div className="w-12 h-12 rounded-full bg-pink-100 text-pink-600 flex items-center justify-center mx-auto mb-3">
-                <QrCode className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-serif font-bold text-stone-900">
-                Scan to Pay with Fonepay
-              </h3>
-              <p className="text-xs text-stone-500 mt-1">
-                Open eSewa, mobile banking, or any wallet to scan this dynamic QR
-              </p>
-            </div>
+            <div className="p-4 sm:p-5 space-y-3">
+              {/* QR card */}
+              <div className="rounded-3xl border-2 border-dashed border-rose-200 bg-rose-50/30 px-4 py-4 text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/fonepaylogo.png" alt="Fonepay" className="h-8 w-auto mx-auto" />
+                <p className="mt-2 text-sm font-extrabold tracking-tight text-slate-900 uppercase">Daisy Hub</p>
+                {merchantCode && (
+                  <p className="text-xs text-slate-500">
+                    Merchant ID: <span className="font-mono font-semibold text-slate-700">{merchantCode}</span>
+                  </p>
+                )}
 
-            {/* Amount */}
-            <div className="py-2.5 px-4 rounded-xl bg-pink-50 text-pink-700 font-bold text-lg inline-block border border-pink-200">
-              Pay Exact Amount: Rs. {qrAmount.toLocaleString()}
-            </div>
-
-            {/* QR Code Container */}
-            <div className="p-4 bg-white rounded-2xl border-2 border-dashed border-pink-300 inline-block shadow-inner">
-              {qrString ? (
-                <QRCodeSVG
-                  value={qrString}
-                  size={210}
-                  level="H"
-                  includeMargin={true}
-                  className="mx-auto"
-                />
-              ) : (
-                <div className="w-[210px] h-[210px] flex items-center justify-center">
-                  <Loader2 className="w-8 h-8 animate-spin text-pink-500" />
+                <div className={`mt-3 inline-block p-2.5 bg-white rounded-2xl shadow-md ${qrExpired ? "opacity-30 blur-[2px]" : ""}`}>
+                  <QRCodeSVG value={qrString} size={170} level="M" includeMargin={false} />
                 </div>
+
+                {/* Live status */}
+                <div className="mt-2 flex items-center justify-center gap-2 text-xs font-bold">
+                  {paymentVerified ? (
+                    <span className="flex items-center gap-2 text-emerald-600">
+                      <CheckCircle className="w-5 h-5" /> Payment received! Placing your order...
+                    </span>
+                  ) : qrExpired ? (
+                    <span className="flex items-center gap-2 text-rose-600">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> QR expired
+                    </span>
+                  ) : qrScanned ? (
+                    <span className="flex items-center gap-2 text-amber-600">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+                      QR scanned — complete the payment in your app
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2 text-slate-600">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse" /> Awaiting QR scan...
+                    </span>
+                  )}
+                </div>
+                {!paymentVerified && !qrExpired && (
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    {wsState === "open"
+                      ? "Live updates connected"
+                      : wsState === "connecting"
+                      ? "Connecting to live updates..."
+                      : "Live updates unavailable — checking automatically every few seconds"}
+                  </p>
+                )}
+              </div>
+
+              {/* Amount */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 py-2 text-center">
+                <p className="text-[10px] font-bold tracking-widest text-slate-500">AMOUNT TO PAY</p>
+                <p className="text-xl sm:text-2xl font-extrabold text-slate-900">NPR {qrAmount.toLocaleString()}</p>
+              </div>
+
+              {/* Countdown */}
+              <div className="rounded-2xl bg-slate-50 py-2 flex items-center justify-center gap-2.5 text-slate-700 text-sm font-semibold">
+                <Clock className="w-4 h-4 text-slate-400" />
+                <span>Valid for</span>
+                <span className="font-mono text-base font-extrabold text-red-600">
+                  {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:{String(secondsLeft % 60).padStart(2, "0")}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-slate-100 py-2 px-4 flex items-center gap-3 text-xs text-slate-600">
+                <Smartphone className="w-4 h-4 text-slate-400 shrink-0" />
+                <span>Supported by all Nepal mobile banking apps and wallets.</span>
+              </div>
+
+              {qrError && !paymentVerified && (
+                <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center">{qrError}</p>
               )}
+
+              {/* Action */}
+              {!paymentVerified &&
+                (qrExpired ? (
+                  <button
+                    type="button"
+                    onClick={startFonepayPayment}
+                    disabled={isSubmitting}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white font-bold shadow-lg shadow-red-200 transition flex items-center justify-center gap-2 text-sm disabled:opacity-70 cursor-pointer"
+                  >
+                    {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                    <span>Generate New QR</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleVerifyPaymentStatus}
+                    disabled={isCheckingPayment}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white font-bold shadow-lg shadow-red-200 transition flex items-center justify-center gap-2 text-sm disabled:opacity-70 cursor-pointer"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isCheckingPayment ? "animate-spin" : ""}`} />
+                    <span>{isCheckingPayment ? "Checking with Fonepay..." : "Check Payment Status"}</span>
+                  </button>
+                ))}
             </div>
 
-            {/* Status Feedback */}
-            {paymentVerified ? (
-              <div className="flex items-center justify-center gap-2 text-sm text-emerald-600 font-bold bg-emerald-50 py-2.5 px-4 rounded-xl border border-emerald-200">
-                <CheckCircle className="w-5 h-5" />
-                <span>Payment Verified! Placing Order...</span>
-              </div>
-            ) : qrError ? (
-              <div className="text-xs text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-                {qrError}
-              </div>
-            ) : (
-              <p className="text-xs text-stone-500 animate-pulse">
-                Waiting for payment — this updates automatically.
-              </p>
-            )}
-
-            {/* Manual Verification Button */}
-            {!paymentVerified && (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={handleVerifyPaymentStatus}
-                  disabled={isCheckingPayment}
-                  className="w-full py-3.5 px-6 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
-                >
-                  {isCheckingPayment ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Verifying with Fonepay...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-4 h-4" />
-                      <span>Check Status</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={closeQrModal}
-                  className="w-full py-2 text-xs text-stone-500 hover:text-stone-800 transition"
-                >
-                  Cancel or Choose Different Method
-                </button>
-              </div>
-            )}
+            <div className="border-t border-slate-100 py-2.5 flex items-center justify-center gap-2 text-xs text-slate-500">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Secured via Fonepay Nepal Payment Network</span>
+            </div>
           </div>
         </div>
       )}
