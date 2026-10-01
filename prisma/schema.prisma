@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model ProductCategory {
+  id        String    @id @default(uuid())
+  name      String    @db.VarChar(255)
+  slug      String    @unique @db.VarChar(255)
+  image     String?   @db.VarChar(500)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  products  Product[]
+
+  @@map("product_categories")
+}
+
+model Product {
+  id          String          @id @default(uuid())
+  name        String          @db.VarChar(255)
+  categoryId  String          @map("category_id") @db.VarChar(100)
+  price       Decimal         @db.Decimal(10, 2)
+  offerPrice  Decimal?        @map("offer_price") @db.Decimal(10, 2)
+  colors      Json            // Array of: { colorCode: string, name: string, images: string[] }
+  sku         String          @unique @db.VarChar(100)
+  slug        String          @unique @db.VarChar(255)
+  quantity    Int             @default(0)
+  description String          @db.LongText
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  category    ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@map("products")
+}
+
+model Settings {
+  id                          String   @id @default(uuid())
+  homepageSections            Json     @map("homepage_sections") // Array of: { sectionName: string, productIds: string[] }
+  insideValleyDeliveryCharge  Decimal  @default(100.00) @map("inside_valley_delivery_charge") @db.Decimal(10, 2)
+  outsideValleyDeliveryCharge Decimal  @default(200.00) @map("outside_valley_delivery_charge") @db.Decimal(10, 2)
+  fonepayConfig               Json?    @map("fonepay_config") // { merchantCode, username, password, apiKey, isLive }
+  smtpConfig                  Json?    @map("smtp_config")    // { host, port, user, pass, fromEmail }
+  createdAt                   DateTime @default(now()) @map("created_at")
+  updatedAt                   DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  orderId         String   @unique @map("order_id") @db.VarChar(10) // 6-character unique ID (e.g. DH789X)
+  customerName    String   @map("customer_name") @db.VarChar(255)
+  phoneNumber     String   @map("phone_number") @db.VarChar(50)
+  email           String   @db.VarChar(255)
+  deliveryAddress String   @map("delivery_address") @db.Text
+  deliveryArea    String   @default("inside_valley") @map("delivery_area") @db.VarChar(50) // inside_valley | outside_valley
+  specialRequest  String?  @map("special_request") @db.Text
+  paymentMethod   String   @map("payment_method") @db.VarChar(50) // fonepay | cash_on_delivery
+  orderStatus     String   @default("pending") @map("order_status") @db.VarChar(50) // pending | confirmed | processing | delivered | cancelled
+  orderItems      Json     @map("order_items") // Array of: { productId, productName, productPrice, productQuantity, selectedColor?: string }
+  subtotal        Decimal  @db.Decimal(10, 2)
+  deliveryCharge  Decimal  @map("delivery_charge") @db.Decimal(10, 2)
+  total           Decimal  @db.Decimal(10, 2)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("orders")
+}

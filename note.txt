@@ -1,0 +1,88 @@
+this is the orverll plan to make a ecommerce webiste using  next js give me plan  use myslq databse  locally rung catet a dabat base name daisyhub  the priamry color is some thing pnk giving the feel of ladies feel as this is ladie colth ecommerce.  at firs crate priocjt add mdoel in backend then tell me to reiw if i aprice then staitn makign forntn ui and bakcned  . use next js lates verisonuse next js , tialwind css , shadcn  component and sue global colror clases for consisten ui.  the procut name is daisy hub. 
+
+inside this ecommerce folder i wnat to create a ecommerce website . for this the backend model look like this : 
+
+
+
+product {
+   
+   id uuid , 
+   
+   name  string , 
+   cagtoeygr Id 
+   
+   price : decimal , 
+   offer price : decimal,
+   colors [ colorCode :  , nmae ; , images:[]]// these colr can be  posion changes by drage and buton of up down to whic color by defualt selecte on the detil page . 
+   sku , 
+   slug,
+   quantity : number , 
+   descirpont for rich text long text,
+caretd at , 
+udpated at
+   
+  
+
+
+}
+
+
+
+the image should be store in public folder. and the iamage ljson shoudl be changes posible form backned so  which iamge to show first can be deciableb . 
+
+
+
+product categoyr {
+    id uuid
+    name stirng , 
+    image ,
+    
+}
+
+
+settings{
+    id uuid , 
+    homepage section : [{sectionname : , producIds: []}] procut ids are changes  by dragging 
+    insievalley delivery change : decima 
+    outsixe valley delviery change decimal, 
+    fonepayConfig; json,
+    smtp config json, for send email 
+
+}
+
+orders {
+
+    id 
+    order id : random 6 chanrge uniqey id
+    creae at 
+    updated at , 
+    cusotmer name 
+    phone numbe r, 
+    email , devlievyar addrsss , 
+    speaical requst , payemtn method : fonepay | cash on delivery,
+    order status : pending , confimed, procession  , deliveyr cancelled,
+    order items json : [ prudoct id , produc tname , prdcut price , procut quantity ]
+}
+
+
+
+
+there shouldbe home page with hero seciton then  render the product homepage ceaotye from the setting then footer , 
+
+
+
+there shoou be speate track page which have input field of order rid  when order id is enter then show the order detial  compel form cuostn namem to item detail all and when shcnae orde recient and order status change meial then also  sned buton of track orde rwhn clcik dirlcyt show dietl bus ing that order id simple.
+
+
+
+add to cart  featuer alos in navab show car buton when clcik ope sidbar from right side show added itme and chekcout buton and when checkout then in let shoe th eform shoudl show an din right shho show tihe items  diels athat are going to chekcout 
+
+
+on the order deittla page show the prodcut iamge from left an don righ show name ,  color slecotn and show iamges   to ath color  focus on left side then price then add to cart buotn and and bleow it show the relatd procut of smae cateogyr 
+
+
+
+for the  paymentd method fonepay internge look at this compt /workspcage there  is offic ether eazyinvo lite ther is fonepay intergraton code use it and ofnepay the flow is 
+
+
+from fornte ruqie for dynamci qr - bakcne runned code requt fonepay -- >  bakcned get repsoen and sen qr stirng  in fornetnd and wesocke to fornetn dand on fornetnd  the qr show in modal tehn websocket contnec only payemt status change of socketed come then again hit bakcned for the  comfitnoant of payemt api clling form bacned if success then checkout    and on the qr mdoal maual  check status buton to reuqid the payemt status if websotkc not worked or status not come 
