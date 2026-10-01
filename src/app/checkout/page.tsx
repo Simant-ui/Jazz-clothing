@@ -83,7 +83,10 @@ export default function CheckoutPage() {
           setFonepayEnabled(false);
           setFormData((f) => ({ ...f, paymentMethod: "cash_on_delivery" }));
         }
-        if (data.insideValleyDeliveryCharge && data.outsideValleyDeliveryCharge) {
+        if (
+          typeof data.insideValleyDeliveryCharge === "number" &&
+          typeof data.outsideValleyDeliveryCharge === "number"
+        ) {
           setDeliveryRates({
             insideValley: Number(data.insideValleyDeliveryCharge),
             outsideValley: Number(data.outsideValleyDeliveryCharge),

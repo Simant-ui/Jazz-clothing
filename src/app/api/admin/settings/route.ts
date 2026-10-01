@@ -72,8 +72,8 @@ export async function PUT(req: Request) {
     } else {
       settings = await prisma.settings.create({
         data: {
-          insideValleyDeliveryCharge: Number(insideValleyDeliveryCharge || 100),
-          outsideValleyDeliveryCharge: Number(outsideValleyDeliveryCharge || 200),
+          insideValleyDeliveryCharge: Number(insideValleyDeliveryCharge ?? 100),
+          outsideValleyDeliveryCharge: Number(outsideValleyDeliveryCharge ?? 200),
           homepageSections: homepageSections || [],
           fonepayConfig: fonepayConfig || null,
           smtpConfig: smtpConfig || null,
