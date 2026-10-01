@@ -29,12 +29,11 @@ export interface ProductData {
 
 export function ProductCard({ product }: { product: ProductData }) {
   const { addToCart } = useCart();
-  const [activeColorIndex, setActiveColorIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
   const colors = Array.isArray(product.colors) ? product.colors : [];
-  const activeColor = colors[activeColorIndex] || colors[0];
-  const images = activeColor?.images || [];
+  const defaultColor = colors[0];
+  const images = defaultColor?.images || [];
 
   const mainImage = images[0] || "/placeholder-dress.jpg";
   const hoverImage = images[1] || mainImage;
@@ -55,8 +54,8 @@ export function ProductCard({ product }: { product: ProductData }) {
       productName: product.name,
       productPrice: currentPrice,
       productQuantity: 1,
-      selectedColor: activeColor
-        ? { name: activeColor.name, colorCode: activeColor.colorCode }
+      selectedColor: defaultColor
+        ? { name: defaultColor.name, colorCode: defaultColor.colorCode }
         : undefined,
       image: mainImage,
       slug: product.slug,
@@ -115,31 +114,7 @@ export function ProductCard({ product }: { product: ProductData }) {
           {product.name}
         </Link>
 
-        {/* Color swatches */}
-        {colors.length > 0 && (
-          <div className="flex items-center gap-1.5 my-2">
-            {colors.map((c, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setActiveColorIndex(idx);
-                }}
-                className={`w-3.5 h-3.5 rounded-full border transition-all ${
-                  activeColorIndex === idx
-                    ? "ring-2 ring-pink-500 scale-110 border-white"
-                    : "border-stone-300 hover:scale-105"
-                }`}
-                style={{ backgroundColor: c.colorCode }}
-                title={c.name}
-              />
-            ))}
-            <span className="text-[10px] text-stone-400 ml-1">
-              {colors.length} {colors.length === 1 ? "color" : "colors"}
-            </span>
-          </div>
-        )}
+
 
         {/* Pricing */}
         <div className="mt-auto pt-2 flex items-baseline gap-2">
