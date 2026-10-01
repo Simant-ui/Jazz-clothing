@@ -122,7 +122,7 @@ export function ProductCard({ product }: { product: ProductData }) {
             Rs. {currentPrice.toLocaleString()}
           </span>
           {hasDiscount && (
-            <span className="text-xs text-stone-400 line-through">
+            <span className="text-xs text-red-500 font-medium line-through decoration-red-500">
               Rs. {regularPrice.toLocaleString()}
             </span>
           )}

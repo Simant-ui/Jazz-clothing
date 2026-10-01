@@ -161,7 +161,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
               Rs. {currentPrice.toLocaleString()}
             </span>
             {hasDiscount && (
-              <span className="text-base text-stone-400 line-through">
+              <span className="text-base text-red-500 font-medium line-through decoration-red-500">
                 Rs. {regularPrice.toLocaleString()}
               </span>
             )}
