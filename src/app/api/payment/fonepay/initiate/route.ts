@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const result = await requestFonepayDynamicQr({ amount: value, remarks });
     return NextResponse.json({ success: true, ...result });
   } catch (error: any) {
-    console.error("Fonepay initiate failed:", error.message);
+    console.error("Fonepay initiate failed:", error.message, error.cause?.code || error.cause?.message || "");
     return NextResponse.json(
       { success: false, error: "Could not generate Fonepay QR. Please try again or choose Cash on Delivery." },
       { status: 502 }
