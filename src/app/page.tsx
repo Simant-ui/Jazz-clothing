@@ -86,7 +86,7 @@ export default async function HomePage() {
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-100 border border-pink-200 text-pink-700 text-xs font-semibold uppercase tracking-wider shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-pink-600" />
-                <span>New Season Luxury • 2026 Collection</span>
+                <span>New Season Luxury • Exclusive Collection</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-stone-900 tracking-tight leading-[1.15]">
