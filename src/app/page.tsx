@@ -236,7 +236,7 @@ export default async function HomePage() {
                 </h2>
               </div>
               <Link
-                href="/category/dresses"
+                href="/products"
                 className="text-sm font-semibold text-pink-600 hover:text-pink-700 flex items-center gap-1 hover:translate-x-0.5 transition-transform"
               >
                 View All Items <ArrowRight className="w-4 h-4" />

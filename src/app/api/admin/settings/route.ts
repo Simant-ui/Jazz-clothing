@@ -27,15 +27,17 @@ export async function PUT(req: Request) {
       settings = await prisma.settings.update({
         where: { id: settings.id },
         data: {
-          insideValleyDeliveryCharge: insideValleyDeliveryCharge
-            ? Number(insideValleyDeliveryCharge)
-            : undefined,
-          outsideValleyDeliveryCharge: outsideValleyDeliveryCharge
-            ? Number(outsideValleyDeliveryCharge)
-            : undefined,
-          homepageSections: homepageSections || undefined,
-          fonepayConfig: fonepayConfig || undefined,
-          smtpConfig: smtpConfig || undefined,
+          insideValleyDeliveryCharge:
+            insideValleyDeliveryCharge !== undefined
+              ? Number(insideValleyDeliveryCharge)
+              : undefined,
+          outsideValleyDeliveryCharge:
+            outsideValleyDeliveryCharge !== undefined
+              ? Number(outsideValleyDeliveryCharge)
+              : undefined,
+          homepageSections: homepageSections !== undefined ? homepageSections : undefined,
+          fonepayConfig: fonepayConfig !== undefined ? fonepayConfig : undefined,
+          smtpConfig: smtpConfig !== undefined ? smtpConfig : undefined,
         },
       });
     } else {
