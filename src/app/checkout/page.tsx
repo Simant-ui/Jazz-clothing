@@ -18,10 +18,13 @@ import {
   X,
   Loader2,
   Sparkles,
+  Plus,
+  Minus,
+  Trash2,
 } from "lucide-react";
 
 export default function CheckoutPage() {
-  const { cart, subtotal, clearCart } = useCart();
+  const { cart, subtotal, clearCart, updateQuantity, removeFromCart } = useCart();
   const router = useRouter();
 
   // Delivery settings state
@@ -560,9 +563,20 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-xs font-medium text-stone-900 truncate">
-                        {item.productName}
-                      </h4>
+                      <div className="flex items-start justify-between gap-1">
+                        <h4 className="text-xs font-semibold text-stone-900 truncate">
+                          {item.productName}
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.productId, item.selectedColor?.name)}
+                          className="p-1 text-stone-400 hover:text-red-500 transition rounded"
+                          title="Remove item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
                       {item.selectedColor && (
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span
@@ -574,8 +588,45 @@ export default function CheckoutPage() {
                           </span>
                         </div>
                       )}
-                      <div className="text-xs font-bold text-pink-600 mt-1">
-                        Rs. {(item.productPrice * item.productQuantity).toLocaleString()}
+
+                      <div className="flex items-center justify-between mt-2.5">
+                        <div className="flex items-center border border-pink-200 rounded-lg bg-white shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId,
+                                item.productQuantity - 1,
+                                item.selectedColor?.name
+                              )
+                            }
+                            className="p-1 text-stone-500 hover:text-pink-600 hover:bg-pink-50 rounded transition"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="w-3 h-3" />
+                          </button>
+                          <span className="px-2 text-xs font-bold text-stone-800 min-w-5 text-center">
+                            {item.productQuantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                item.productId,
+                                item.productQuantity + 1,
+                                item.selectedColor?.name
+                              )
+                            }
+                            className="p-1 text-stone-500 hover:text-pink-600 hover:bg-pink-50 rounded transition"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="w-3 h-3" />
+                          </button>
+                        </div>
+
+                        <div className="text-xs font-bold text-pink-600">
+                          Rs. {(item.productPrice * item.productQuantity).toLocaleString()}
+                        </div>
                       </div>
                     </div>
                   </div>
