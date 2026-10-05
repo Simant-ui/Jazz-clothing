@@ -67,7 +67,15 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
           : order.paymentMethod || "",
       "Payment Ref / PRN": order.paymentRef || "—",
       "Order Status":
-        order.orderStatus ? order.orderStatus.charAt(0).toUpperCase() + order.orderStatus.slice(1) : "",
+        order.orderStatus === "out_for_delivery"
+          ? "Out for Delivery"
+          : order.orderStatus === "processing"
+          ? "Processing"
+          : order.orderStatus === "cancelled"
+          ? "Cancelled"
+          : order.orderStatus
+          ? order.orderStatus.charAt(0).toUpperCase() + order.orderStatus.slice(1)
+          : "",
       "Special Notes": order.specialRequest || "",
     };
   });

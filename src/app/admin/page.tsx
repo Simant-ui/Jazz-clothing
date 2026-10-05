@@ -48,10 +48,8 @@ import { DateRangePicker, DateRange } from "@/components/DateRangePicker";
 import { exportOrdersToExcel } from "@/lib/exportOrdersToExcel";
 
 const ORDER_STATUS_OPTIONS = [
-  { value: "pending", label: "Pending" },
-  { value: "confirmed", label: "Confirmed" },
   { value: "processing", label: "Processing" },
-  { value: "delivered", label: "Delivered" },
+  { value: "out_for_delivery", label: "Out for Delivery" },
   { value: "cancelled", label: "Cancelled" },
 ];
 
@@ -1170,14 +1168,14 @@ export default function AdminDashboardPage() {
 
   const liveOrders = orders.filter((o) => o.orderStatus !== "cancelled");
   const revenue = liveOrders.reduce((sum, o) => sum + Number(o.total), 0);
-  const statusBreakdown = ["pending", "confirmed", "processing", "delivered", "cancelled"].map(
+  const statusBreakdown = ["processing", "out_for_delivery", "cancelled"].map(
     (st) => ({ st, n: orders.filter((o) => o.orderStatus === st).length })
   );
   const countOf = (st: string) => orders.filter((o) => o.orderStatus === st).length;
   const statCards = [
     { label: "Total Orders", value: String(orders.length), icon: ShoppingBag, tint: "bg-blue-50 text-blue-600" },
-    { label: "Pending Orders", value: String(countOf("pending")), icon: Clock, tint: "bg-amber-50 text-amber-600" },
-    { label: "Confirmed Orders", value: String(countOf("confirmed")), icon: CheckCircle, tint: "bg-emerald-50 text-emerald-600" },
+    { label: "Processing", value: String(countOf("processing")), icon: Clock, tint: "bg-amber-50 text-amber-600" },
+    { label: "Out for Delivery", value: String(countOf("out_for_delivery")), icon: CheckCircle, tint: "bg-emerald-50 text-emerald-600" },
     { label: "Cancelled Orders", value: String(countOf("cancelled")), icon: AlertCircle, tint: "bg-rose-50 text-rose-600" },
     { label: "Total Revenue", value: `Rs. ${revenue.toLocaleString()}`, icon: TrendingUp, tint: "bg-pink-50 text-pink-600" },
   ];
@@ -1279,8 +1277,8 @@ export default function AdminDashboardPage() {
                           <td className="px-6 py-3 text-stone-700">{o.customerName}</td>
                           <td className="px-6 py-3 font-semibold">Rs. {Number(o.total).toLocaleString()}</td>
                           <td className="px-6 py-3">
-                            <span className="text-xs capitalize font-semibold bg-stone-100 text-stone-700 px-2 py-0.5 rounded">
-                              {o.orderStatus}
+                            <span className="text-xs font-semibold bg-stone-100 text-stone-700 px-2 py-0.5 rounded">
+                              {o.orderStatus === "out_for_delivery" ? "Out for Delivery" : o.orderStatus ? o.orderStatus.charAt(0).toUpperCase() + o.orderStatus.slice(1) : ""}
                             </span>
                           </td>
                         </tr>
@@ -1299,7 +1297,9 @@ export default function AdminDashboardPage() {
               {statusBreakdown.map(({ st, n }) => (
                 <div key={st} className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="capitalize text-stone-600">{st}</span>
+                    <span className="text-stone-600 font-medium">
+                      {st === "out_for_delivery" ? "Out for Delivery" : st.charAt(0).toUpperCase() + st.slice(1)}
+                    </span>
                     <span className="font-semibold text-stone-900">{n}</span>
                   </div>
                   <div className="h-2 rounded-full bg-stone-100 overflow-hidden">

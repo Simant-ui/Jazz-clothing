@@ -65,7 +65,7 @@ model Order {
   specialRequest  String?  @map("special_request") @db.Text
   paymentMethod   String   @map("payment_method") @db.VarChar(50) // fonepay | cash_on_delivery
   paymentRef      String?  @unique @map("payment_ref") @db.VarChar(100) // Fonepay PRN once paid
-  orderStatus     String   @default("pending") @map("order_status") @db.VarChar(50) // pending | confirmed | processing | delivered | cancelled
+  orderStatus     String   @default("processing") @map("order_status") @db.VarChar(50) // processing | out_for_delivery | cancelled
   orderItems      Json     @map("order_items") // Array of: { productId, productName, productPrice, productQuantity, selectedColor?: string }
   subtotal        Decimal  @db.Decimal(10, 2)
   deliveryCharge  Decimal  @map("delivery_charge") @db.Decimal(10, 2)

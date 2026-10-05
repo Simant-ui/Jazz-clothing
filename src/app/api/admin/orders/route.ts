@@ -73,6 +73,14 @@ export async function PUT(req: Request) {
     const body = await req.json();
     const { id, orderStatus } = body;
 
+    const ALLOWED_STATUSES = ["processing", "out_for_delivery", "cancelled"];
+    if (orderStatus && !ALLOWED_STATUSES.includes(orderStatus)) {
+      return NextResponse.json(
+        { error: `Invalid status: ${orderStatus}. Allowed: ${ALLOWED_STATUSES.join(", ")}` },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.order.update({
       where: { id },
       data: { orderStatus },

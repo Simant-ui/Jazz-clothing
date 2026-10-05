@@ -18,14 +18,18 @@ import {
   StickyNote,
 } from "lucide-react";
 
-const STATUSES = ["pending", "confirmed", "processing", "delivered", "cancelled"];
+const STATUSES = ["processing", "out_for_delivery", "cancelled"];
 
 const STATUS_STYLE: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  confirmed: "bg-emerald-50 text-emerald-700 border-emerald-200",
   processing: "bg-blue-50 text-blue-700 border-blue-200",
-  delivered: "bg-green-50 text-green-700 border-green-200",
+  out_for_delivery: "bg-amber-50 text-amber-700 border-amber-200",
   cancelled: "bg-rose-50 text-rose-700 border-rose-200",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  processing: "Processing",
+  out_for_delivery: "Out for Delivery",
+  cancelled: "Cancelled",
 };
 
 const rs = (n: number | string) => `Rs. ${Number(n).toLocaleString()}`;
@@ -204,18 +208,18 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
           <section className="bg-white rounded-2xl border border-stone-200 p-6 space-y-3">
             <h2 className="font-serif font-bold text-stone-900">Order Status</h2>
             <span
-              className={`inline-block text-xs font-bold capitalize px-2.5 py-1 rounded-full border ${
-                STATUS_STYLE[order.orderStatus] || STATUS_STYLE.pending
+              className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full border ${
+                STATUS_STYLE[order.orderStatus] || STATUS_STYLE.processing
               }`}
             >
-              {order.orderStatus}
+              {STATUS_LABELS[order.orderStatus] || order.orderStatus}
             </span>
             <Select
               value={order.orderStatus}
               disabled={saving}
               onChange={updateStatus}
-              buttonClassName="py-2.5 text-sm font-medium capitalize"
-              options={STATUSES.map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) }))}
+              buttonClassName="py-2.5 text-sm font-medium"
+              options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] || s }))}
             />
           </section>
 

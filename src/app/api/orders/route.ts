@@ -85,7 +85,7 @@ export async function POST(req: Request) {
         specialRequest: specialRequest ? specialRequest.trim() : null,
         paymentMethod,
         paymentRef,
-        orderStatus: "pending",
+        orderStatus: "processing",
         orderItems: cleanedOrderItems,
         subtotal: Number(subtotal),
         deliveryCharge: Number(deliveryCharge),

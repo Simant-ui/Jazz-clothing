@@ -75,20 +75,16 @@ export function OrderDetailView({
 
   // Determine stage index
   const statusSteps = [
-    { key: "pending", label: "Order Received", icon: Clock },
-    { key: "confirmed", label: "Confirmed", icon: CheckCircle2 },
-    { key: "processing", label: "Processing & Packed", icon: Package },
-    { key: "delivered", label: "Delivered", icon: Truck },
+    { key: "processing", label: "Processing & Packing", icon: Package },
+    { key: "out_for_delivery", label: "Out for Delivery", icon: Truck },
   ];
 
   const currentStatus = order.orderStatus.toLowerCase();
   const isCancelled = currentStatus === "cancelled";
 
   const getStepIndex = () => {
-    if (currentStatus === "delivered") return 3;
-    if (currentStatus === "processing") return 2;
-    if (currentStatus === "confirmed") return 1;
-    return 0; // pending
+    if (currentStatus === "out_for_delivery") return 1;
+    return 0; // processing
   };
 
   const activeStepIndex = getStepIndex();
@@ -148,13 +144,13 @@ export function OrderDetailView({
             <span
               className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                 isCancelled
-                  ? "bg-red-100 text-red-700"
-                  : currentStatus === "delivered"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-pink-100 text-pink-700"
+                  ? "bg-rose-100 text-rose-700"
+                  : currentStatus === "out_for_delivery"
+                  ? "bg-amber-100 text-amber-700"
+                  : "bg-blue-100 text-blue-700"
               }`}
             >
-              Status: {order.orderStatus}
+              Status: {currentStatus === "out_for_delivery" ? "Out for Delivery" : currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
             </span>
             <button
               onClick={handleCopyLink}
@@ -183,7 +179,7 @@ export function OrderDetailView({
               />
 
               {/* Steps */}
-              <div className="grid grid-cols-4 relative z-10 text-center">
+              <div className="grid grid-cols-2 relative z-10 text-center">
                 {statusSteps.map((step, idx) => {
                   const isDone = idx <= activeStepIndex;
                   const isCurrent = idx === activeStepIndex;
