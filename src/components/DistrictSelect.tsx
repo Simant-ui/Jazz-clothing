@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { MapPin, ChevronDown, Check, X, Sparkles } from "lucide-react";
+import { MapPin, ChevronDown, Check, X } from "lucide-react";
 
 export const NEPAL_DISTRICTS: string[] = [
   "Achham",
@@ -232,32 +232,6 @@ export function DistrictSelect({
       {/* Dropdown Options Menu */}
       {open && (
         <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl border border-pink-200 shadow-xl overflow-hidden z-50 animate-in fade-in-50 zoom-in-98 duration-100">
-          {/* Quick pick for Kathmandu Valley if not searching specific text */}
-          {(!searchTerm || searchTerm === value) && (
-            <div className="p-2.5 bg-gradient-to-r from-pink-50/70 to-rose-50/50 border-b border-pink-100">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-700 uppercase tracking-wider mb-1.5 px-1">
-                <Sparkles className="w-3 h-3 text-pink-500" />
-                <span>Kathmandu Valley (Quick Select)</span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {KATHMANDU_VALLEY_DISTRICTS.map((valleyDistrict) => (
-                  <button
-                    key={valleyDistrict}
-                    type="button"
-                    onClick={() => handleSelect(valleyDistrict)}
-                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg text-center transition cursor-pointer border-0 outline-none ${
-                      value === valleyDistrict
-                        ? "bg-pink-600 text-white shadow-xs"
-                        : "bg-white text-stone-700 hover:bg-pink-100/70 hover:text-pink-700 shadow-2xs"
-                    }`}
-                  >
-                    {valleyDistrict}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* List Header */}
           <div className="px-3.5 py-1.5 text-[10px] font-semibold text-stone-400 uppercase tracking-wider bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
             <span>
