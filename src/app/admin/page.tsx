@@ -33,6 +33,8 @@ import {
   Store,
   Clock,
   FileSpreadsheet,
+  Phone,
+  MapPin,
 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
@@ -1030,17 +1032,45 @@ export default function AdminDashboardPage() {
       render: (o) => (
         <div>
           <div className="font-semibold text-stone-900">{o.customerName}</div>
-          <div className="text-xs text-stone-500">{o.phoneNumber}</div>
-          {o.deliveryAddress && (
-            <div className="text-[11px] text-stone-400 truncate max-w-xs">{o.deliveryAddress}</div>
-          )}
+          {o.email && <div className="text-[11px] text-stone-400 truncate max-w-[160px]">{o.email}</div>}
         </div>
       ),
     },
     {
-      key: "area",
-      header: "Delivery Area",
-      render: (o) => <span className="text-xs capitalize text-stone-600">{o.deliveryArea.replace("_", " ")}</span>,
+      key: "phone",
+      header: "Mobile Number",
+      render: (o) => (
+        <a
+          href={`tel:${o.phoneNumber}`}
+          className="text-xs font-mono font-medium text-stone-700 hover:text-pink-600 transition inline-flex items-center gap-1.5 whitespace-nowrap"
+        >
+          <Phone className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+          <span>{o.phoneNumber || "—"}</span>
+        </a>
+      ),
+    },
+    {
+      key: "location",
+      header: "Location",
+      render: (o) => (
+        <div className="space-y-1 max-w-[220px]">
+          <div className="flex items-start gap-1 text-xs text-stone-800">
+            <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0 mt-0.5" />
+            <span className="line-clamp-2" title={o.deliveryAddress}>
+              {o.deliveryAddress || "—"}
+            </span>
+          </div>
+          <div className="pl-4">
+            <span className="inline-block text-[10px] font-semibold text-pink-700 bg-pink-50 border border-pink-200/70 px-1.5 py-0.5 rounded">
+              {o.deliveryArea === "inside_valley"
+                ? "Inside Valley"
+                : o.deliveryArea === "outside_valley"
+                ? "Outside Valley"
+                : o.deliveryArea?.replace("_", " ") || "—"}
+            </span>
+          </div>
+        </div>
+      ),
     },
     {
       key: "total",
@@ -1266,6 +1296,8 @@ export default function AdminDashboardPage() {
                       <tr>
                         <th className="px-6 py-3">Order</th>
                         <th className="px-6 py-3">Customer</th>
+                        <th className="px-6 py-3">Mobile</th>
+                        <th className="px-6 py-3">Location</th>
                         <th className="px-6 py-3">Total</th>
                         <th className="px-6 py-3">Status</th>
                       </tr>
@@ -1274,7 +1306,9 @@ export default function AdminDashboardPage() {
                       {orders.slice(0, 5).map((o) => (
                         <tr key={o.id}>
                           <td className="px-6 py-3 font-mono font-bold text-pink-600">{o.orderId}</td>
-                          <td className="px-6 py-3 text-stone-700">{o.customerName}</td>
+                          <td className="px-6 py-3 text-stone-700 font-medium">{o.customerName}</td>
+                          <td className="px-6 py-3 text-stone-600 text-xs font-mono">{o.phoneNumber || "—"}</td>
+                          <td className="px-6 py-3 text-stone-600 text-xs max-w-[180px] truncate" title={o.deliveryAddress}>{o.deliveryAddress || "—"}</td>
                           <td className="px-6 py-3 font-semibold">Rs. {Number(o.total).toLocaleString()}</td>
                           <td className="px-6 py-3">
                             <span className="text-xs font-semibold bg-stone-100 text-stone-700 px-2 py-0.5 rounded">
