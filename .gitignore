@@ -50,3 +50,6 @@ next-env.d.ts
 
 # uploaded images
 /uploads
+
+# local scripts
+/scripts

@@ -36,6 +36,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (deliveryArea === "outside_valley" && paymentMethod === "cash_on_delivery") {
+      return NextResponse.json(
+        { error: "Cash on delivery is not available outside Kathmandu Valley. Please choose Fonepay." },
+        { status: 400 }
+      );
+    }
+
     // Fonepay orders must carry a payment session that Fonepay confirms as paid, for exactly this total.
     let paymentRef: string | null = null;
     if (paymentMethod === "fonepay") {

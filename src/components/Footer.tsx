@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { prisma } from "@/lib/prisma";
-import { Sparkles, ShieldCheck, Truck, RotateCcw, Phone, Mail, MapPin, Banknote } from "lucide-react";
+import { ShieldCheck, Truck, RotateCcw, Phone, Mail, MapPin, Banknote } from "lucide-react";
 
 export async function Footer() {
   const categories = await prisma.productCategory
@@ -52,12 +52,11 @@ export async function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 py-12">
           {/* Brand Col */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-pink-600 flex items-center justify-center text-white">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <span className="text-xl font-serif font-bold text-white tracking-tight">Daisy Hub</span>
-            </div>
+            <Link href="/" className="inline-block group">
+              <span className="text-2xl font-serif font-bold text-white tracking-tight group-hover:text-pink-400 transition-colors">
+                Daisy Hub
+              </span>
+            </Link>
             <p className="text-sm text-stone-400 leading-relaxed">
               Curating elevated aesthetics, graceful silhouettes, and modern ladies wear designed for effortless everyday luxury.
             </p>

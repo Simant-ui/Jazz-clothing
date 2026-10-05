@@ -9,7 +9,6 @@ import {
   Settings as SettingsIcon,
   LogOut,
   ShieldCheck,
-  Sparkles,
   LayoutTemplate,
   Mail,
   LayoutDashboard,
@@ -60,14 +59,13 @@ export function AdminShell({ activeTab, onSelect, counts = {}, adminEmail, onLog
     } bg-white border-r border-stone-200 text-stone-700 flex flex-col transition-[width] duration-200 z-30`}
   >
     <div className="px-4 h-16 flex items-center justify-between gap-3 border-b border-stone-100">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-pink-600 text-white flex items-center justify-center shrink-0">
-          <Sparkles className="w-5 h-5" />
-        </div>
-        {!collapsed && (
-          <p className="font-serif font-bold text-lg text-stone-900 truncate">Daisy Hub</p>
+      <Link href="/admin" className="flex items-center min-w-0">
+        {!collapsed ? (
+          <p className="font-serif font-bold text-xl text-stone-900 truncate tracking-tight">Daisy Hub</p>
+        ) : (
+          <p className="font-serif font-bold text-lg text-pink-600">DH</p>
         )}
-      </div>
+      </Link>
       <button
         onClick={() => setCollapsed((v) => !v)}
         aria-label="Toggle sidebar"

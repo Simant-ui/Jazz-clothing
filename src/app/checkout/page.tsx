@@ -96,6 +96,13 @@ export default function CheckoutPage() {
       .catch((err) => console.error("Error fetching settings:", err));
   }, []);
 
+  // When delivery area is outside valley, cash on delivery is not allowed: default to fonepay
+  useEffect(() => {
+    if (formData.deliveryArea === "outside_valley" && formData.paymentMethod === "cash_on_delivery") {
+      setFormData((f) => ({ ...f, paymentMethod: "fonepay" }));
+    }
+  }, [formData.deliveryArea, formData.paymentMethod]);
+
   const deliveryFee =
     formData.deliveryArea === "inside_valley"
       ? deliveryRates.insideValley
@@ -118,6 +125,9 @@ export default function CheckoutPage() {
     }
     if (!formData.deliveryAddress.trim()) {
       newErrors.deliveryAddress = "Delivery address is required";
+    }
+    if (formData.deliveryArea === "outside_valley" && formData.paymentMethod === "cash_on_delivery") {
+      newErrors.paymentMethod = "Cash on delivery is unavailable outside Kathmandu Valley. Please choose Fonepay.";
     }
 
     setErrors(newErrors);
@@ -560,7 +570,11 @@ export default function CheckoutPage() {
                         value="outside_valley"
                         checked={formData.deliveryArea === "outside_valley"}
                         onChange={() =>
-                          setFormData({ ...formData, deliveryArea: "outside_valley" })
+                          setFormData({
+                            ...formData,
+                            deliveryArea: "outside_valley",
+                            paymentMethod: "fonepay",
+                          })
                         }
                         className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
                       />
@@ -655,28 +669,46 @@ export default function CheckoutPage() {
                 )}
 
                 {/* Cash on Delivery Option */}
-                <label
-                  className={`p-4 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
-                    formData.paymentMethod === "cash_on_delivery"
-                      ? "border-pink-500 bg-pink-50/50 shadow-xs"
-                      : "border-stone-200 hover:border-pink-200 bg-white"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="cash_on_delivery"
-                    checked={formData.paymentMethod === "cash_on_delivery"}
-                    onChange={() =>
-                      setFormData({ ...formData, paymentMethod: "cash_on_delivery" })
-                    }
-                    className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
-                  />
-                  <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
-                    <Banknote className="w-5 h-5 text-pink-600 shrink-0" />
-                    <span>Cash on Delivery</span>
-                  </div>
-                </label>
+                {(() => {
+                  const isCodDisabled = formData.deliveryArea === "outside_valley";
+                  return (
+                    <label
+                      className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3.5 transition-all ${
+                        isCodDisabled
+                          ? "border-stone-200 bg-stone-50/70 opacity-50 cursor-not-allowed select-none"
+                          : formData.paymentMethod === "cash_on_delivery"
+                          ? "border-pink-500 bg-pink-50/50 shadow-xs cursor-pointer"
+                          : "border-stone-200 hover:border-pink-200 bg-white cursor-pointer"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value="cash_on_delivery"
+                          disabled={isCodDisabled}
+                          checked={formData.paymentMethod === "cash_on_delivery" && !isCodDisabled}
+                          onChange={() => {
+                            if (!isCodDisabled) {
+                              setFormData({ ...formData, paymentMethod: "cash_on_delivery" });
+                            }
+                          }}
+                          className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
+                        />
+                        <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
+                          <Banknote className={`w-5 h-5 shrink-0 ${isCodDisabled ? "text-stone-400" : "text-pink-600"}`} />
+                          <span className={isCodDisabled ? "text-stone-400" : ""}>Cash on Delivery</span>
+                        </div>
+                      </div>
+
+                      {isCodDisabled && (
+                        <span className="text-[10px] font-semibold text-rose-600 bg-rose-50 border border-rose-200/60 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                          Unavailable outside valley
+                        </span>
+                      )}
+                    </label>
+                  );
+                })()}
               </div>
             </div>
           </div>

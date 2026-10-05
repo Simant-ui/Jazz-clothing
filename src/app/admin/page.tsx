@@ -32,6 +32,7 @@ import {
   Menu,
   Store,
   Clock,
+  FileSpreadsheet,
 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/components/Toast";
@@ -43,6 +44,8 @@ import { useServerTable } from "@/lib/useServerTable";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pencil } from "lucide-react";
 import { AdminShell, ADMIN_NAV, AdminTab } from "@/components/AdminShell";
+import { DateRangePicker, DateRange } from "@/components/DateRangePicker";
+import { exportOrdersToExcel } from "@/lib/exportOrdersToExcel";
 
 const ORDER_STATUS_OPTIONS = [
   { value: "pending", label: "Pending" },
@@ -50,6 +53,12 @@ const ORDER_STATUS_OPTIONS = [
   { value: "processing", label: "Processing" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
+];
+
+const ORDER_PAGE_SIZE_OPTIONS = [
+  { value: "10", label: "10 / page" },
+  { value: "50", label: "50 / page" },
+  { value: "1000", label: "1000 / page" },
 ];
 
 interface HomepageSectionConfig {
@@ -88,6 +97,9 @@ export default function AdminDashboardPage() {
   const [productSearch, setProductSearch] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatusFilter, setOrderStatusFilter] = useState("all");
+  const [orderDateRange, setOrderDateRange] = useState<DateRange>({ startDate: "", endDate: "" });
+  const [orderPageSize, setOrderPageSize] = useState("10");
+  const [isExportingOrders, setIsExportingOrders] = useState(false);
   const [messageSearch, setMessageSearch] = useState("");
   const [messageFilter, setMessageFilter] = useState("all");
   const [categorySearch, setCategorySearch] = useState("");
@@ -100,7 +112,12 @@ export default function AdminDashboardPage() {
     endpoint: "/api/admin/orders",
     enabled: !!isAuthenticated && activeTab === "orders",
     search: orderSearch,
-    filters: { status: orderStatusFilter },
+    pageSize: Number(orderPageSize) || 10,
+    filters: {
+      status: orderStatusFilter,
+      startDate: orderDateRange.startDate,
+      endDate: orderDateRange.endDate,
+    },
   });
   const messageTable = useServerTable<any>({
     endpoint: "/api/admin/messages",
@@ -620,6 +637,34 @@ export default function AdminDashboardPage() {
       }
     } catch {
       toast.error("Failed to update status");
+    }
+  };
+
+  const handleExportOrders = async () => {
+    setIsExportingOrders(true);
+    try {
+      const params = new URLSearchParams({
+        export: "true",
+        search: orderSearch,
+        status: orderStatusFilter,
+        startDate: orderDateRange.startDate,
+        endDate: orderDateRange.endDate,
+      });
+      const res = await fetch(`/api/admin/orders?${params}`);
+      if (!res.ok) throw new Error("Failed to load orders for export");
+      const data = await res.json();
+      const items = data.items || data;
+      if (!Array.isArray(items) || items.length === 0) {
+        toast.error("No orders found matching the selected filters to export.");
+        return;
+      }
+      exportOrdersToExcel(items, "daisy_hub_orders");
+      toast.success(`Exported ${items.length} order${items.length === 1 ? "" : "s"} to Excel!`);
+    } catch (err: any) {
+      console.error("Export error", err);
+      toast.error("Failed to export orders. Please try again.");
+    } finally {
+      setIsExportingOrders(false);
     }
   };
 
@@ -2270,21 +2315,63 @@ export default function AdminDashboardPage() {
           <p className="text-xs text-stone-500">
             Manage incoming orders, update shipping progress, and inspect items.
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <TableSearch
-              value={orderSearch}
-              onChange={setOrderSearch}
-              placeholder="Search by order ID, customer, phone or email..."
-            />
-            <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-stone-400" />
-              <Select
-                value={orderStatusFilter}
-                onChange={setOrderStatusFilter}
-                className="min-w-44"
-                buttonClassName="py-2.5 text-sm font-medium"
-                options={[{ value: "all", label: "All Statuses" }, ...ORDER_STATUS_OPTIONS]}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+              <TableSearch
+                value={orderSearch}
+                onChange={setOrderSearch}
+                placeholder="Search by order ID, customer, phone or email..."
               />
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5">
+                  <Filter className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  <Select
+                    value={orderStatusFilter}
+                    onChange={setOrderStatusFilter}
+                    className="min-w-40"
+                    buttonClassName="py-2.5 text-sm font-medium"
+                    options={[{ value: "all", label: "All Statuses" }, ...ORDER_STATUS_OPTIONS]}
+                  />
+                </div>
+                <DateRangePicker
+                  value={orderDateRange}
+                  onChange={setOrderDateRange}
+                  onClear={() => setOrderDateRange({ startDate: "", endDate: "" })}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              <div className="flex items-center gap-1.5 text-xs text-stone-500">
+                <span className="font-medium text-stone-400">Limit:</span>
+                <Select
+                  value={orderPageSize}
+                  onChange={setOrderPageSize}
+                  className="w-32"
+                  buttonClassName="py-2.5 text-xs font-semibold"
+                  options={ORDER_PAGE_SIZE_OPTIONS}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportOrders}
+                disabled={isExportingOrders || orderTable.total === 0}
+                className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-100 disabled:text-stone-400 disabled:cursor-not-allowed text-white shadow-xs hover:shadow transition-all duration-150 active:scale-95"
+                title="Export filtered orders to Excel (.xlsx)"
+              >
+                {isExportingOrders ? (
+                  <>
+                    <div className="w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                    <span>Exporting...</span>
+                  </>
+                ) : (
+                  <>
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-100" />
+                    <span>Export Excel</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -2297,9 +2384,21 @@ export default function AdminDashboardPage() {
             onLoadMore={orderTable.loadMore}
             emptyText="No orders match your search or filter."
           />
-          <p className="text-xs text-stone-400">
-            Showing {orderTable.rows.length} of {orderTable.total} orders
-          </p>
+          <div className="flex items-center justify-between text-xs text-stone-400">
+            <p>
+              Showing {orderTable.rows.length} of {orderTable.total} orders
+            </p>
+            {orderTable.hasMore && (
+              <button
+                type="button"
+                onClick={orderTable.loadMore}
+                disabled={orderTable.loading}
+                className="text-pink-600 hover:underline font-semibold"
+              >
+                {orderTable.loading ? "Loading..." : "Load next batch"}
+              </button>
+            )}
+          </div>
         </div>
       )}
 

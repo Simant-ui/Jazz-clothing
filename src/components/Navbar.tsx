@@ -54,18 +54,10 @@ export function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             {/* Brand Logo */}
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-rose-400 flex items-center justify-center text-white shadow-md shadow-pink-200 group-hover:scale-105 transition-transform duration-200">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-2xl font-serif tracking-tight font-bold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent">
-                  Daisy Hub
-                </span>
-                <span className="text-[10px] uppercase tracking-widest text-pink-400 font-semibold -mt-1">
-                  Elegance & Couture
-                </span>
-              </div>
+            <Link href="/" className="flex items-center group py-0.5">
+              <span className="text-2xl sm:text-[26px] font-serif tracking-tight font-bold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent group-hover:opacity-90 transition-opacity">
+                Daisy Hub
+              </span>
             </Link>
 
             {/* Desktop Navigation Links */}
