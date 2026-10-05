@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { useToast } from "@/components/Toast";
+import { DistrictSelect } from "@/components/DistrictSelect";
 
 const QR_VALIDITY_SECONDS = 300;
 
@@ -47,6 +48,7 @@ export default function CheckoutPage() {
     phoneNumber: "",
     email: "",
     deliveryAddress: "",
+    district: "",
     deliveryArea: "inside_valley" as "inside_valley" | "outside_valley",
     specialRequest: "",
     paymentMethod: "fonepay" as "fonepay" | "cash_on_delivery",
@@ -122,6 +124,9 @@ export default function CheckoutPage() {
       newErrors.email = "Email address is required";
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = "Enter a valid email address";
+    }
+    if (!formData.district) {
+      newErrors.district = "Please select your district";
     }
     if (!formData.deliveryAddress.trim()) {
       newErrors.deliveryAddress = "Delivery address is required";
@@ -351,6 +356,7 @@ export default function CheckoutPage() {
         email: formData.email,
         deliveryAddress: formData.deliveryAddress,
         deliveryArea: formData.deliveryArea,
+        district: formData.district || null,
         specialRequest: formData.specialRequest,
         paymentMethod: formData.paymentMethod,
         paymentToken: token,
@@ -589,10 +595,41 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {/* District Selection */}
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  District *
+                </label>
+                <DistrictSelect
+                  value={formData.district}
+                  onChange={(selectedDistrict, suggestedZone) => {
+                    setFormData((prev) => {
+                      const updated = { ...prev, district: selectedDistrict };
+                      if (suggestedZone) {
+                        updated.deliveryArea = suggestedZone;
+                        if (suggestedZone === "outside_valley" && prev.paymentMethod === "cash_on_delivery") {
+                          updated.paymentMethod = "fonepay";
+                        }
+                      }
+                      return updated;
+                    });
+                  }}
+                  placeholder="Search and select your district (e.g. Kathmandu, Kaski, Jhapa, Morang)..."
+                  error={errors.district}
+                />
+                {errors.district ? (
+                  <p className="text-xs text-red-500 mt-1">{errors.district}</p>
+                ) : (
+                  <p className="text-[11px] text-stone-400 mt-1">
+                    Available for all 77 districts across Nepal.
+                  </p>
+                )}
+              </div>
+
               {/* Delivery Address */}
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                  Address *
+                  Street / Detailed Address *
                 </label>
                 <input
                   type="text"

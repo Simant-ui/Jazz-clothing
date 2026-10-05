@@ -236,7 +236,14 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
             </p>
             <p className="flex items-start gap-2 text-stone-600">
               <MapPin className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
-              <span>{order.deliveryAddress}</span>
+              <span>
+                {order.deliveryAddress}
+                {(order as any).district && (
+                  <span className="block text-xs font-semibold text-pink-600 mt-1">
+                    District: {(order as any).district} • {order.deliveryArea === "inside_valley" ? "Inside Valley" : "Outside Valley"}
+                  </span>
+                )}
+              </span>
             </p>
           </section>
 

@@ -27,6 +27,7 @@ export interface OrderDetail {
   email: string;
   deliveryAddress: string;
   deliveryArea: string;
+  district?: string | null;
   specialRequest?: string | null;
   paymentMethod: string;
   orderStatus: string;
@@ -241,9 +242,10 @@ export function OrderDetailView({
               <p className="flex items-start gap-2 text-xs text-stone-600">
                 <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0 mt-0.5" />
                 <span>
-                  {order.deliveryAddress} (
-                  <span className="font-semibold capitalize">
-                    {order.deliveryArea.replace("_", " ")}
+                  {order.deliveryAddress}
+                  {order.district && `, ${order.district}`} (
+                  <span className="font-semibold">
+                    {order.deliveryArea === "inside_valley" ? "Inside Valley" : "Outside Valley"}
                   </span>
                   )
                 </span>

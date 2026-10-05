@@ -62,6 +62,7 @@ model Order {
   email           String   @db.VarChar(255)
   deliveryAddress String   @map("delivery_address") @db.Text
   deliveryArea    String   @default("inside_valley") @map("delivery_area") @db.VarChar(50) // inside_valley | outside_valley
+  district        String?  @db.VarChar(100) // free text (not enum)
   specialRequest  String?  @map("special_request") @db.Text
   paymentMethod   String   @map("payment_method") @db.VarChar(50) // fonepay | cash_on_delivery
   paymentRef      String?  @unique @map("payment_ref") @db.VarChar(100) // Fonepay PRN once paid

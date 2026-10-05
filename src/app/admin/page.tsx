@@ -1060,7 +1060,12 @@ export default function AdminDashboardPage() {
               {o.deliveryAddress || "—"}
             </span>
           </div>
-          <div className="pl-4">
+          <div className="pl-4 flex items-center gap-1.5 flex-wrap">
+            {o.district && (
+              <span className="text-[10px] font-bold text-stone-800">
+                {o.district}
+              </span>
+            )}
             <span className="inline-block text-[10px] font-semibold text-pink-700 bg-pink-50 border border-pink-200/70 px-1.5 py-0.5 rounded">
               {o.deliveryArea === "inside_valley"
                 ? "Inside Valley"
@@ -1308,7 +1313,9 @@ export default function AdminDashboardPage() {
                           <td className="px-6 py-3 font-mono font-bold text-pink-600">{o.orderId}</td>
                           <td className="px-6 py-3 text-stone-700 font-medium">{o.customerName}</td>
                           <td className="px-6 py-3 text-stone-600 text-xs font-mono">{o.phoneNumber || "—"}</td>
-                          <td className="px-6 py-3 text-stone-600 text-xs max-w-[180px] truncate" title={o.deliveryAddress}>{o.deliveryAddress || "—"}</td>
+                          <td className="px-6 py-3 text-stone-600 text-xs max-w-[180px] truncate" title={`${o.deliveryAddress || ""}${o.district ? ` (${o.district})` : ""}`}>
+                            {o.deliveryAddress || "—"}{o.district ? ` (${o.district})` : ""}
+                          </td>
                           <td className="px-6 py-3 font-semibold">Rs. {Number(o.total).toLocaleString()}</td>
                           <td className="px-6 py-3">
                             <span className="text-xs font-semibold bg-stone-100 text-stone-700 px-2 py-0.5 rounded">

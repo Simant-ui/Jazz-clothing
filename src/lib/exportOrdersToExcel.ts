@@ -48,6 +48,7 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
       "Phone Number": order.phoneNumber || "",
       "Email": order.email || "",
       "Delivery Address": order.deliveryAddress || "",
+      "District": order.district || "—",
       "Delivery Area":
         order.deliveryArea === "inside_valley"
           ? "Inside Valley"
@@ -90,6 +91,7 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
     { wch: 15 }, // Phone
     { wch: 24 }, // Email
     { wch: 32 }, // Address
+    { wch: 18 }, // District
     { wch: 15 }, // Area
     { wch: 55 }, // Order Items (Single cell with all items)
     { wch: 12 }, // Total Items
