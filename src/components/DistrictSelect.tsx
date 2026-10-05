@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search, X, MapPin } from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { MapPin, ChevronDown, Check, X, Sparkles } from "lucide-react";
 
 export const NEPAL_DISTRICTS: string[] = [
   "Achham",
@@ -83,10 +82,10 @@ export const NEPAL_DISTRICTS: string[] = [
   "Udayapur",
 ];
 
-export const KATHMANDU_VALLEY_DISTRICTS = new Set(["Kathmandu", "Lalitpur", "Bhaktapur"]);
+export const KATHMANDU_VALLEY_DISTRICTS = ["Kathmandu", "Lalitpur", "Bhaktapur"];
 
 export function isInsideValleyDistrict(district: string): boolean {
-  return KATHMANDU_VALLEY_DISTRICTS.has(district);
+  return KATHMANDU_VALLEY_DISTRICTS.includes(district);
 }
 
 interface DistrictSelectProps {
@@ -100,265 +99,221 @@ interface DistrictSelectProps {
 export function DistrictSelect({
   value,
   onChange,
-  placeholder = "Search and select district...",
+  placeholder = "Type or select district (e.g. Kathmandu, Kaski, Chitwan)...",
   error,
   className = "",
 }: DistrictSelectProps) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [rect, setRect] = useState<DOMRect | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Sync internal search term when external value changes
+  useEffect(() => {
+    if (value) {
+      setSearchTerm(value);
+    } else {
+      setSearchTerm("");
+    }
+  }, [value]);
+
+  // Click outside to close
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        // Reset display to current value if not submitted
+        if (value) {
+          setSearchTerm(value);
+        } else {
+          setSearchTerm("");
+        }
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [value]);
 
   const filteredDistricts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return NEPAL_DISTRICTS;
-    return NEPAL_DISTRICTS.filter((d) => d.toLowerCase().includes(q));
-  }, [search]);
-
-  const updateMenuPosition = () => {
-    if (buttonRef.current) {
-      setRect(buttonRef.current.getBoundingClientRect());
+    const q = searchTerm.trim().toLowerCase();
+    if (!q || q === value.toLowerCase()) {
+      return NEPAL_DISTRICTS;
     }
-  };
+    return NEPAL_DISTRICTS.filter((d) => d.toLowerCase().includes(q));
+  }, [searchTerm, value]);
 
-  const openMenu = () => {
-    updateMenuPosition();
-    setSearch("");
-    setActiveIndex(0);
-    setOpen(true);
-  };
-
-  const selectDistrict = (district: string) => {
+  const handleSelect = (district: string) => {
+    setSearchTerm(district);
     const suggestedZone = isInsideValleyDistrict(district) ? "inside_valley" : "outside_valley";
     onChange(district, suggestedZone);
     setOpen(false);
-    buttonRef.current?.focus();
   };
 
-  const clearSelection = (e: React.MouseEvent) => {
+  const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setSearchTerm("");
     onChange("");
+    setOpen(true);
+    inputRef.current?.focus();
   };
 
-  // Focus search input when menu opens
-  useEffect(() => {
-    if (open) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-    }
-  }, [open]);
-
-  // Click outside and scroll listener
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        buttonRef.current &&
-        !buttonRef.current.contains(target) &&
-        menuRef.current &&
-        !menuRef.current.contains(target)
-      ) {
-        setOpen(false);
-      }
-    };
-    const handleReposition = () => {
-      updateMenuPosition();
-    };
-
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("scroll", handleReposition, true);
-    window.addEventListener("resize", handleReposition);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("scroll", handleReposition, true);
-      window.removeEventListener("resize", handleReposition);
-    };
-  }, [open]);
-
-  // Keyboard navigation
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      buttonRef.current?.focus();
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIndex((prev) => (prev + 1 < filteredDistricts.length ? prev + 1 : 0));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((prev) => (prev - 1 >= 0 ? prev - 1 : filteredDistricts.length - 1));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (filteredDistricts[activeIndex]) {
-        selectDistrict(filteredDistricts[activeIndex]);
-      }
-    }
-  };
+  const isCurrentValley = value ? isInsideValleyDistrict(value) : false;
 
   return (
-    <div className={`relative ${className}`}>
-      {/* Trigger Button */}
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => (open ? setOpen(false) : openMenu())}
-        className={`w-full flex items-center justify-between gap-2 px-4 py-3 text-sm text-left rounded-xl border bg-white transition cursor-pointer ${
+    <div ref={containerRef} className={`relative ${className}`}>
+      {/* Modern Searchable Input Field */}
+      <div
+        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border bg-white transition-all shadow-xs ${
           error
-            ? "border-red-400 focus:ring-2 focus:ring-red-200 bg-red-50/20"
+            ? "border-red-400 ring-2 ring-red-100 bg-red-50/20"
             : open
             ? "border-pink-500 ring-2 ring-pink-100"
             : "border-pink-200 hover:border-pink-300"
         }`}
       >
-        <div className="flex items-center gap-2.5 truncate">
-          <MapPin className="w-4 h-4 text-pink-500 shrink-0" />
-          {value ? (
-            <span className="font-medium text-stone-900 flex items-center gap-2">
-              {value}
-              <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                  isInsideValleyDistrict(value)
-                    ? "bg-pink-100 text-pink-700"
-                    : "bg-stone-100 text-stone-600"
-                }`}
-              >
-                {isInsideValleyDistrict(value) ? "Inside Valley" : "Outside Valley"}
-              </span>
-            </span>
-          ) : (
-            <span className="text-stone-400">{placeholder}</span>
-          )}
-        </div>
+        <MapPin className="w-4 h-4 text-pink-500 shrink-0" />
 
-        <div className="flex items-center gap-1.5 shrink-0 text-stone-400">
+        <input
+          ref={inputRef}
+          type="text"
+          value={searchTerm}
+          placeholder={placeholder}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          className="w-full text-sm text-stone-900 placeholder:text-stone-400 bg-transparent border-0 outline-none p-0 focus:ring-0"
+        />
+
+        <div className="flex items-center gap-1 shrink-0">
           {value && (
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={clearSelection}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onChange("");
-                }
-              }}
-              className="p-1 hover:text-stone-600 rounded hover:bg-stone-100 transition"
+            <span
+              className={`hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                isCurrentValley
+                  ? "bg-pink-100 text-pink-700"
+                  : "bg-stone-100 text-stone-600"
+              }`}
+            >
+              {isCurrentValley ? "Valley (Rs. 120)" : "Outside (Rs. 230)"}
+            </span>
+          )}
+
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="p-1 text-stone-400 hover:text-stone-600 rounded-full hover:bg-stone-100 transition border-0 bg-transparent cursor-pointer"
               title="Clear selection"
             >
               <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen((prev) => !prev);
+              if (!open) inputRef.current?.focus();
+            }}
+            className="p-1 text-stone-400 hover:text-stone-600 rounded border-0 bg-transparent cursor-pointer"
+            tabIndex={-1}
+          >
+            <ChevronDown
+              className={`w-4 h-4 transition-transform duration-200 ${
+                open ? "rotate-180 text-pink-600" : ""
+              }`}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Dropdown Options Menu */}
+      {open && (
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl border border-pink-200 shadow-xl overflow-hidden z-50 animate-in fade-in-50 zoom-in-98 duration-100">
+          {/* Quick pick for Kathmandu Valley if not searching specific text */}
+          {(!searchTerm || searchTerm === value) && (
+            <div className="p-2.5 bg-gradient-to-r from-pink-50/70 to-rose-50/50 border-b border-pink-100">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-700 uppercase tracking-wider mb-1.5 px-1">
+                <Sparkles className="w-3 h-3 text-pink-500" />
+                <span>Kathmandu Valley (Quick Select)</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {KATHMANDU_VALLEY_DISTRICTS.map((valleyDistrict) => (
+                  <button
+                    key={valleyDistrict}
+                    type="button"
+                    onClick={() => handleSelect(valleyDistrict)}
+                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg text-center transition cursor-pointer border-0 outline-none ${
+                      value === valleyDistrict
+                        ? "bg-pink-600 text-white shadow-xs"
+                        : "bg-white text-stone-700 hover:bg-pink-100/70 hover:text-pink-700 shadow-2xs"
+                    }`}
+                  >
+                    {valleyDistrict}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-          <ChevronDown
-            className={`w-4 h-4 transition-transform duration-200 ${
-              open ? "rotate-180 text-pink-600" : ""
-            }`}
-          />
+
+          {/* List Header */}
+          <div className="px-3.5 py-1.5 text-[10px] font-semibold text-stone-400 uppercase tracking-wider bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
+            <span>
+              {searchTerm && searchTerm !== value
+                ? `Matching districts (${filteredDistricts.length})`
+                : "All 77 Districts (A–Z)"}
+            </span>
+            <span className="text-[9px] text-stone-400">Nepal Delivery</span>
+          </div>
+
+          {/* Scrollable Items */}
+          <div className="max-h-56 overflow-y-auto p-1 space-y-0.5">
+            {filteredDistricts.length === 0 ? (
+              <div className="py-6 px-4 text-center">
+                <p className="text-xs text-stone-500">No district found matching &quot;{searchTerm}&quot;</p>
+                <p className="text-[11px] text-stone-400 mt-1">Please check your spelling</p>
+              </div>
+            ) : (
+              filteredDistricts.map((district) => {
+                const isSelected = value === district;
+                const isValley = isInsideValleyDistrict(district);
+
+                return (
+                  <button
+                    key={district}
+                    type="button"
+                    onClick={() => handleSelect(district)}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition cursor-pointer border-0 outline-none ${
+                      isSelected
+                        ? "bg-pink-500 text-white font-semibold shadow-xs"
+                        : "text-stone-700 hover:bg-pink-50 hover:text-pink-900 bg-transparent"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={isSelected ? "font-bold" : "font-normal"}>{district}</span>
+                      <span
+                        className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
+                          isSelected
+                            ? "bg-white/20 text-white"
+                            : isValley
+                            ? "bg-pink-100 text-pink-700 font-semibold"
+                            : "bg-stone-100 text-stone-500"
+                        }`}
+                      >
+                        {isValley ? "Valley" : "Outside"}
+                      </span>
+                    </div>
+
+                    {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0 ml-2" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
-      </button>
-
-      {/* Dropdown Menu via Portal to avoid overflow/clipping */}
-      {open &&
-        rect &&
-        createPortal(
-          <div
-            ref={menuRef}
-            style={{
-              position: "fixed",
-              top: rect.bottom + 6,
-              left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
-              width: Math.min(rect.width, window.innerWidth - 16),
-              zIndex: 99999,
-            }}
-            className="bg-white rounded-2xl border border-pink-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80"
-          >
-            {/* Search Box Header */}
-            <div className="p-2.5 border-b border-pink-100 bg-pink-50/40 flex items-center gap-2 sticky top-0 z-10">
-              <Search className="w-4 h-4 text-pink-500 shrink-0 ml-1" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setActiveIndex(0);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Type district name (e.g. Kathmandu, Kaski, Jhapa)..."
-                className="w-full text-xs bg-transparent focus:outline-none text-stone-800 placeholder:text-stone-400 py-1"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="p-1 text-stone-400 hover:text-stone-600 rounded"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-
-            {/* District List */}
-            <div className="overflow-y-auto flex-1 p-1 divide-y divide-stone-50">
-              {filteredDistricts.length === 0 ? (
-                <div className="p-6 text-center text-xs text-stone-400">
-                  No district found matching &quot;{search}&quot;.
-                </div>
-              ) : (
-                filteredDistricts.map((district, idx) => {
-                  const isSelected = value === district;
-                  const isActive = idx === activeIndex;
-                  const isValley = isInsideValleyDistrict(district);
-
-                  return (
-                    <button
-                      key={district}
-                      type="button"
-                      onClick={() => selectDistrict(district)}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs flex items-center justify-between transition cursor-pointer ${
-                        isSelected
-                          ? "bg-pink-500 text-white font-semibold shadow-xs"
-                          : isActive
-                          ? "bg-pink-50 text-pink-900"
-                          : "text-stone-700 hover:bg-stone-50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>{district}</span>
-                        <span
-                          className={`text-[9px] px-1.5 py-0.2 rounded font-medium ${
-                            isSelected
-                              ? "bg-white/20 text-white"
-                              : isValley
-                              ? "bg-pink-100 text-pink-700 font-semibold"
-                              : "bg-stone-100 text-stone-500"
-                          }`}
-                        >
-                          {isValley ? "Valley" : "Outside"}
-                        </span>
-                      </div>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Footer Summary */}
-            <div className="p-2 border-t border-pink-100/60 bg-stone-50/70 text-[10px] text-stone-400 text-center flex items-center justify-between px-3">
-              <span>{filteredDistricts.length} of 77 districts</span>
-              <span className="text-stone-400">Nepal Delivery</span>
-            </div>
-          </div>,
-          document.body
-        )}
+      )}
     </div>
   );
 }
