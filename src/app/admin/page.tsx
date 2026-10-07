@@ -143,25 +143,21 @@ export default function AdminDashboardPage() {
   const uploadTarget = useRef<{ color: number; image?: number }>({ color: 0 });
   const [productToDelete, setProductToDelete] = useState<any>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
-  const [showNewProductModal, setShowNewProductModal] = useState(false);
   const [showNewCategoryModal, setShowNewCategoryModal] = useState(false);
   const [showNewSectionModal, setShowNewSectionModal] = useState(false);
   const [newSectionName, setNewSectionName] = useState("");
   const [activeSectionForProductPick, setActiveSectionForProductPick] = useState<number | null>(null);
   const [productPickerSearch, setProductPickerSearch] = useState("");
 
-  // New Product form state
-  const [newProductForm, setNewProductForm] = useState({
+  const emptyProduct = () => ({
     name: "",
     categoryId: "",
-    price: "",
-    offerPrice: "",
     sku: "",
+    price: "",
+    offerPrice: null,
     quantity: "10",
     description: "",
-    colorName: "Ruby Red",
-    colorCode: "#e11d74",
-    imageUrl: "",
+    colors: [{ name: "Default", colorCode: "#e11d74", quantity: 10, images: [] as string[] }],
   });
 
   // New Category form state
@@ -276,68 +272,6 @@ export default function AdminDashboardPage() {
   const showFeedback = (msg: string) => toast.success(msg);
 
   // ===================== PRODUCT HANDLERS =====================
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newProductForm.name.trim() || !newProductForm.categoryId || !newProductForm.price) {
-      toast.error("Please fill in Product Name, Category, and Price");
-      return;
-    }
-
-    try {
-      const slug = newProductForm.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)+/g, "");
-
-      const colors = [
-        {
-          name: newProductForm.colorName || "Standard",
-          colorCode: newProductForm.colorCode || "#e11d74",
-          images: newProductForm.imageUrl ? [newProductForm.imageUrl] : [],
-        },
-      ];
-
-      const res = await fetch("/api/admin/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newProductForm.name,
-          slug: `${slug}-${Date.now().toString().slice(-4)}`,
-          categoryId: newProductForm.categoryId,
-          price: Number(newProductForm.price),
-          offerPrice: newProductForm.offerPrice ? Number(newProductForm.offerPrice) : null,
-          sku: newProductForm.sku || `DH-${Date.now().toString().slice(-6)}`,
-          quantity: Number(newProductForm.quantity || 10),
-          description: newProductForm.description,
-          colors,
-        }),
-      });
-
-      if (res.ok) {
-        setShowNewProductModal(false);
-        setNewProductForm({
-          name: "",
-          categoryId: "",
-          price: "",
-          offerPrice: "",
-          sku: "",
-          quantity: "10",
-          description: "",
-          colorName: "Ruby Red",
-          colorCode: "#e11d74",
-          imageUrl: "",
-        });
-        showFeedback("Product created successfully!");
-        refreshProducts();
-      } else {
-        const err = await res.json();
-        toast.error(err.error || "Failed to create product");
-      }
-    } catch {
-      toast.error("Network error while creating product");
-    }
-  };
-
   const refreshProducts = () => {
     productTable.reload();
     loadAllData();
@@ -400,7 +334,7 @@ export default function AdminDashboardPage() {
     if (!editingProduct) return;
     setEditingProduct({
       ...editingProduct,
-      colors: [...(editingProduct.colors || []), { name: "New Color", colorCode: "#e11d74", images: [] }],
+      colors: [...(editingProduct.colors || []), { name: "New Variant", colorCode: "#e11d74", quantity: 0, images: [] }],
     });
   };
 
@@ -446,16 +380,49 @@ export default function AdminDashboardPage() {
 
   const handleSaveProduct = async () => {
     if (!editingProduct) return;
+    const isNew = !editingProduct.id;
+    const colors = (editingProduct.colors || []).map((c: any) => ({ ...c, quantity: Math.max(0, Number(c.quantity) || 0) }));
+    const totalQuantity = colors.reduce((sum: number, c: any) => sum + c.quantity, 0);
+    if (isNew && (!editingProduct.name.trim() || !editingProduct.categoryId || !editingProduct.price)) {
+      toast.error("Please fill in Product Name, Category, and Price");
+      return;
+    }
     try {
-      const res = await fetch(`/api/admin/products/${editingProduct.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editingProduct),
-      });
+      let res: Response;
+      if (isNew) {
+        const slug = editingProduct.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)+/g, "");
+        res = await fetch("/api/admin/products", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: editingProduct.name,
+            slug: `${slug}-${Date.now().toString().slice(-4)}`,
+            categoryId: editingProduct.categoryId,
+            price: Number(editingProduct.price),
+            offerPrice: editingProduct.offerPrice ? Number(editingProduct.offerPrice) : null,
+            sku: editingProduct.sku || `DH-${Date.now().toString().slice(-6)}`,
+            quantity: totalQuantity,
+            description: editingProduct.description,
+            colors,
+          }),
+        });
+      } else {
+        res = await fetch(`/api/admin/products/${editingProduct.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...editingProduct, colors, quantity: totalQuantity }),
+        });
+      }
       if (res.ok) {
-        showFeedback("Product updated successfully!");
+        showFeedback(isNew ? "Product created successfully!" : "Product updated successfully!");
         setEditingProduct(null);
         refreshProducts();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.error || `Failed to ${isNew ? "create" : "save"} product`);
       }
     } catch {
       toast.error("Failed to save product");
@@ -888,21 +855,16 @@ export default function AdminDashboardPage() {
     },
     {
       key: "colors",
-      header: "Colors",
+      header: "Variants",
       render: (p) => {
         const colors = Array.isArray(p.colors) ? p.colors : [];
         return (
-          <div className="flex items-center gap-1.5">
-            {colors.slice(0, 4).map((c: any, i: number) => (
-              <span
-                key={i}
-                title={c.name}
-                className="w-4 h-4 rounded-full border border-stone-300"
-                style={{ backgroundColor: c.colorCode || "#ccc" }}
-              />
-            ))}
-            <span className="text-xs text-stone-400">{colors.length}</span>
-          </div>
+          <span
+            className="text-xs text-stone-600"
+            title={colors.map((c: any) => c.name).join(", ")}
+          >
+            {colors.length}
+          </span>
         );
       },
     },
@@ -927,7 +889,15 @@ export default function AdminDashboardPage() {
           </Link>
           <button
             onClick={() => {
-              setEditingProduct(JSON.parse(JSON.stringify(p)));
+              {
+                const copy = JSON.parse(JSON.stringify(p));
+                // Legacy products only had a product-level stock: give it to the first variant
+                copy.colors = (copy.colors || []).map((c: any, i: number) => ({
+                  ...c,
+                  quantity: c.quantity ?? (i === 0 ? copy.quantity : 0),
+                }));
+                setEditingProduct(copy);
+              }
             }}
             className="p-2 rounded-lg text-stone-500 hover:text-pink-600 hover:bg-pink-50 transition cursor-pointer"
             title="Edit product"
@@ -1364,7 +1334,7 @@ export default function AdminDashboardPage() {
               Manage product listings, set default colors, and configure first-displayed images.
             </p>
             <button
-              onClick={() => setShowNewProductModal(true)}
+              onClick={() => setEditingProduct(emptyProduct())}
               className="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold shadow-md shadow-pink-200 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1404,188 +1374,6 @@ export default function AdminDashboardPage() {
             onCancel={() => setProductToDelete(null)}
           />
 
-          {/* Add New Product Modal */}
-          {showNewProductModal && (
-            <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
-              <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-pink-200 space-y-6">
-                <div className="flex items-center justify-between pb-3 border-b border-pink-100">
-                  <h2 className="text-lg font-serif font-bold text-stone-900">
-                    Add New Product
-                  </h2>
-                  <button
-                    onClick={() => setShowNewProductModal(false)}
-                    className="p-1 text-stone-400 hover:text-stone-700"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <form onSubmit={handleCreateProduct} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Product Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={newProductForm.name}
-                      onChange={(e) =>
-                        setNewProductForm({ ...newProductForm, name: e.target.value })
-                      }
-                      placeholder="e.g. Royal Silk Anarkali Gown"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none focus:border-pink-500"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Category *
-                      </label>
-                      <Select
-                        required
-                        value={newProductForm.categoryId}
-                        onChange={(v) => setNewProductForm({ ...newProductForm, categoryId: v })}
-                        placeholder="Select Category"
-                        options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        SKU
-                      </label>
-                      <input
-                        type="text"
-                        value={newProductForm.sku}
-                        onChange={(e) =>
-                          setNewProductForm({ ...newProductForm, sku: e.target.value })
-                        }
-                        placeholder="e.g. DH-DRS-09"
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Price (NPR) *
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        value={newProductForm.price}
-                        onChange={(e) =>
-                          setNewProductForm({ ...newProductForm, price: e.target.value })
-                        }
-                        placeholder="3500"
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Offer Price (Optional)
-                      </label>
-                      <input
-                        type="number"
-                        value={newProductForm.offerPrice}
-                        onChange={(e) =>
-                          setNewProductForm({ ...newProductForm, offerPrice: e.target.value })
-                        }
-                        placeholder="2999"
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Initial Color Name
-                      </label>
-                      <input
-                        type="text"
-                        value={newProductForm.colorName}
-                        onChange={(e) =>
-                          setNewProductForm({ ...newProductForm, colorName: e.target.value })
-                        }
-                        placeholder="Ruby Red"
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        Color Hex
-                      </label>
-                      <div className="flex gap-2 items-center">
-                        <input
-                          type="color"
-                          value={newProductForm.colorCode}
-                          onChange={(e) =>
-                            setNewProductForm({ ...newProductForm, colorCode: e.target.value })
-                          }
-                          className="w-8 h-8 rounded-lg cursor-pointer border border-stone-300"
-                        />
-                        <input
-                          type="text"
-                          value={newProductForm.colorCode}
-                          onChange={(e) =>
-                            setNewProductForm({ ...newProductForm, colorCode: e.target.value })
-                          }
-                          className="flex-1 px-2.5 py-1.5 text-xs font-mono rounded-lg border border-pink-200 uppercase"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Product Image
-                    </label>
-                    <ImageUploader
-                      value={newProductForm.imageUrl}
-                      onChange={(url) => setNewProductForm({ ...newProductForm, imageUrl: url })}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      Description
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={newProductForm.description}
-                      onChange={(e) =>
-                        setNewProductForm({ ...newProductForm, description: e.target.value })
-                      }
-                      placeholder="Crafted with pure chiffon and intricate border embroidery..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2 border-t border-pink-50">
-                    <button
-                      type="button"
-                      onClick={() => setShowNewProductModal(false)}
-                      className="px-4 py-2 rounded-xl border border-stone-200 text-stone-600 text-xs font-semibold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-md shadow-pink-200 cursor-pointer"
-                    >
-                      Create Product
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
           {/* Edit Product Modal */}
           {editingProduct && (
             <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
@@ -1593,9 +1381,9 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center justify-between pb-4 border-b border-pink-100">
                   <div>
                     <h2 className="text-xl font-serif font-bold text-stone-900">
-                      Edit Product
+                      {editingProduct.id ? "Edit Product" : "Add New Product"}
                     </h2>
-                    <p className="text-xs text-stone-500 mt-0.5">{editingProduct.name}</p>
+                    {editingProduct.id && <p className="text-xs text-stone-500 mt-0.5">{editingProduct.name}</p>}
                   </div>
                   <button
                     onClick={() => setEditingProduct(null)}
@@ -1611,7 +1399,7 @@ export default function AdminDashboardPage() {
                       Product Details
                     </h4>
                     <div>
-<label className="block text-xs font-semibold text-stone-700 mb-1">Product name</label>
+<label className="block text-xs font-semibold text-stone-700 mb-1">Product name{!editingProduct.id && " *"}</label>
 <input
                       type="text"
                       value={editingProduct.name}
@@ -1643,7 +1431,7 @@ export default function AdminDashboardPage() {
                       />
 </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
 <label className="block text-xs font-semibold text-stone-700 mb-1">Price (NPR)</label>
 <input
@@ -1663,16 +1451,6 @@ export default function AdminDashboardPage() {
                           setEditingProduct({ ...editingProduct, offerPrice: e.target.value === "" ? null : e.target.value })
                         }
                         placeholder="Offer price"
-                        className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
-                      />
-</div>
-                      <div>
-<label className="block text-xs font-semibold text-stone-700 mb-1">Stock Quantity</label>
-<input
-                        type="number"
-                        value={editingProduct.quantity}
-                        onChange={(e) => setEditingProduct({ ...editingProduct, quantity: e.target.value })}
-                        placeholder="Stock"
                         className="w-full px-3 py-2 text-xs rounded-xl border border-pink-200 focus:outline-none"
                       />
 </div>
@@ -1711,7 +1489,7 @@ export default function AdminDashboardPage() {
 
                   <div className="space-y-4">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-stone-600">
-                      Colors (reorder, rename, add or remove)
+                      Variants (reorder, rename, set stock, add or remove)
                     </h4>
 
                     {editingProduct.colors?.map((color: any, cIdx: number) => (
@@ -1722,22 +1500,25 @@ export default function AdminDashboardPage() {
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             <input
-                              type="color"
-                              value={/^#[0-9a-fA-F]{6}$/.test(color.colorCode) ? color.colorCode : "#e11d74"}
-                              onChange={(e) => updateColor(cIdx, { colorCode: e.target.value })}
-                              className="w-8 h-8 rounded-lg cursor-pointer border border-stone-300 shrink-0"
-                              title="Pick color"
-                            />
-                            <input
                               type="text"
                               value={color.name}
                               onChange={(e) => updateColor(cIdx, { name: e.target.value })}
-                              placeholder="Color name"
+                              placeholder="Variant name"
                               className="min-w-0 flex-1 max-w-[220px] px-3 py-1.5 text-sm font-bold rounded-lg border border-pink-200 bg-white focus:outline-none focus:border-pink-500"
                             />
+                            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-600 whitespace-nowrap">
+                              Stock
+                              <input
+                                type="number"
+                                min={0}
+                                value={color.quantity ?? 0}
+                                onChange={(e) => updateColor(cIdx, { quantity: e.target.value })}
+                                className="w-20 px-2 py-1.5 text-xs rounded-lg border border-pink-200 bg-white focus:outline-none focus:border-pink-500"
+                              />
+                            </label>
                             {cIdx === 0 && (
                               <span className="text-[10px] font-bold uppercase tracking-wide bg-pink-600 text-white px-2 py-0.5 rounded-full whitespace-nowrap">
-                                Default Color
+                                Default Variant
                               </span>
                             )}
                           </div>
@@ -1763,7 +1544,7 @@ export default function AdminDashboardPage() {
                               disabled={editingProduct.colors.length <= 1}
                               onClick={() => removeColor(cIdx)}
                               className="p-1.5 rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-30 cursor-pointer"
-                              title="Remove color"
+                              title="Remove variant"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1848,7 +1629,7 @@ export default function AdminDashboardPage() {
                       onClick={addColor}
                       className="w-full py-3 rounded-2xl border-2 border-dashed border-pink-300 text-pink-600 hover:bg-pink-50 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Plus className="w-4 h-4" /> Add Color
+                      <Plus className="w-4 h-4" /> Add Variant
                     </button>
                   </div>
                 </div>
@@ -1864,7 +1645,7 @@ export default function AdminDashboardPage() {
                     onClick={handleSaveProduct}
                     className="px-6 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold shadow-md shadow-pink-200 flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Save className="w-4 h-4" /> Save Changes
+                    <Save className="w-4 h-4" /> {editingProduct.id ? "Save Changes" : "Create Product"}
                   </button>
                 </div>
               </div>

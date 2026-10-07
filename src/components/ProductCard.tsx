@@ -8,6 +8,7 @@ import { ShoppingBag, Eye, Heart } from "lucide-react";
 export interface ProductColor {
   name: string;
   colorCode: string;
+  quantity?: number;
   images: string[];
 }
 

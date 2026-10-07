@@ -44,7 +44,22 @@ export async function GET(req: Request) {
           orderBy: [{ createdAt: "desc" }, { id: "asc" }],
           take: 10000,
         });
-        return NextResponse.json({ items, total: items.length });
+
+        // Order items only store productId; attach each product's SKU for the export
+        const asItems = (o: any): any[] =>
+          Array.isArray(o.orderItems) ? o.orderItems : typeof o.orderItems === "string" ? JSON.parse(o.orderItems) : [];
+        const ids = new Set<string>();
+        for (const o of items) for (const i of asItems(o)) if (i?.productId) ids.add(i.productId);
+        const skuById = new Map(
+          (await prisma.product.findMany({ where: { id: { in: [...ids] } }, select: { id: true, sku: true } })).map(
+            (p) => [p.id, p.sku],
+          ),
+        );
+        const withSku = items.map((o) => ({
+          ...o,
+          orderItems: asItems(o).map((i) => ({ ...i, sku: i.sku ?? skuById.get(i.productId) ?? "" })),
+        }));
+        return NextResponse.json({ items: withSku, total: items.length });
       }
 
       const [items, total] = await Promise.all([

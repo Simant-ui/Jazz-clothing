@@ -281,7 +281,7 @@ export function OrderDetailView({
                   <div>
                     <h5 className="font-medium text-stone-900">{item.productName}</h5>
                     {item.selectedColor && (
-                      <span className="text-xs text-stone-500">Color: {item.selectedColor}</span>
+                      <span className="text-xs text-stone-500">Variant: {item.selectedColor}</span>
                     )}
                   </div>
                 </div>

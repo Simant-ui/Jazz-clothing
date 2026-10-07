@@ -801,10 +801,6 @@ export default function CheckoutPage() {
 
                       {item.selectedColor && (
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full border border-stone-300"
-                            style={{ backgroundColor: item.selectedColor.colorCode }}
-                          />
                           <span className="text-[11px] text-stone-500">
                             {item.selectedColor.name}
                           </span>

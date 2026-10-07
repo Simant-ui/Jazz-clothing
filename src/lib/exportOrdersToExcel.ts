@@ -10,6 +10,7 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
     // Format order items into a single readable string
     let itemsStr = "";
     let totalQty = 0;
+    let skusStr = "";
     try {
       const items = Array.isArray(order.orderItems)
         ? order.orderItems
@@ -17,13 +18,15 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
         ? JSON.parse(order.orderItems)
         : [];
 
+      skusStr = items.map((item: any) => item.sku || "—").join("; ");
       itemsStr = items
         .map((item: any) => {
           const qty = Number(item.productQuantity || item.quantity || 1);
           totalQty += qty;
-          const color = item.selectedColor ? `, Color: ${item.selectedColor}` : "";
+          const sku = item.sku ? `, SKU: ${item.sku}` : "";
+          const color = item.selectedColor ? `, Variant: ${item.selectedColor}` : "";
           const price = item.productPrice ? `, Rs. ${Number(item.productPrice).toLocaleString()}` : "";
-          return `${item.productName || "Item"} (Qty: ${qty}${color}${price})`;
+          return `${item.productName || "Item"} (Qty: ${qty}${sku}${color}${price})`;
         })
         .join("; ");
     } catch {
@@ -56,6 +59,7 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
           ? "Outside Valley"
           : order.deliveryArea || "",
       "Order Items": itemsStr,
+      "SKU": skusStr,
       "Total Items": totalQty,
       "Subtotal (Rs.)": Number(order.subtotal || 0),
       "Delivery Fee (Rs.)": Number(order.deliveryCharge || 0),
@@ -94,6 +98,7 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_o
     { wch: 18 }, // District
     { wch: 15 }, // Area
     { wch: 55 }, // Order Items (Single cell with all items)
+    { wch: 22 }, // SKU
     { wch: 12 }, // Total Items
     { wch: 14 }, // Subtotal
     { wch: 16 }, // Delivery Fee

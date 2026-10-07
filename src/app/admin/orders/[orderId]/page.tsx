@@ -166,7 +166,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ ord
                     <p className="text-sm font-semibold text-stone-900 truncate">{i.productName}</p>
                     <p className="text-[11px] text-stone-500">
                       {i.sku && <>SKU: {i.sku}</>}
-                      {i.selectedColor && <> • Color: {i.selectedColor}</>}
+                      {i.selectedColor && <> • Variant: {i.selectedColor}</>}
                     </p>
                     <p className="text-xs text-stone-600 mt-0.5">
                       {rs(i.productPrice)} × {i.productQuantity}

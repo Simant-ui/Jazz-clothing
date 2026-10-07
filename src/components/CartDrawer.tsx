@@ -101,13 +101,9 @@ export function CartDrawer() {
                       {item.productName}
                     </Link>
 
-                    {/* Color badge */}
+                    {/* Variant badge */}
                     {item.selectedColor && (
                       <div className="flex items-center gap-1.5 mt-1">
-                        <span
-                          className="w-3 h-3 rounded-full border border-stone-300"
-                          style={{ backgroundColor: item.selectedColor.colorCode }}
-                        />
                         <span className="text-xs text-stone-500 font-medium">
                           {item.selectedColor.name}
                         </span>

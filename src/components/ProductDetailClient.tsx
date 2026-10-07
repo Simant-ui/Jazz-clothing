@@ -36,9 +36,14 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
   const [quantity, setQuantity] = useState(1);
   const [addedAnimation, setAddedAnimation] = useState(false);
 
+  // Stock is tracked per variant (legacy products fall back to the product-level stock)
+  const stock = Number(activeColor?.quantity ?? product.quantity) || 0;
+  const outOfStock = stock <= 0;
+
   // If user changes color, reset active image index to 0
   const handleSelectColor = (index: number) => {
     setSelectedColorIndex(index);
+    setQuantity(1);
     setActiveImageIndex(0);
   };
 
@@ -54,6 +59,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
     colorImages[activeImageIndex] || colorImages[0] || "/placeholder-dress.jpg";
 
   const handleAddToCart = () => {
+    if (outOfStock) return;
     addToCart({
       productId: product.id,
       productName: product.name,
@@ -70,6 +76,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
   };
 
   const handleBuyNow = () => {
+    if (outOfStock) return;
     addToCart({
       productId: product.id,
       productName: product.name,
@@ -174,7 +181,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="font-semibold text-stone-800">
-                  Select Color:{" "}
+                  Select Variant:{" "}
                   <span className="text-pink-600 font-bold">{activeColor?.name}</span>
                 </span>
                 <span className="text-xs text-stone-500">{colors.length} options</span>
@@ -194,11 +201,10 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                           : "bg-white border-stone-200 text-stone-700 hover:border-pink-300"
                       }`}
                     >
-                      <span
-                        className="w-4 h-4 rounded-full border border-stone-300 shrink-0"
-                        style={{ backgroundColor: c.colorCode }}
-                      />
                       <span>{c.name}</span>
+                      {Number(c.quantity ?? product.quantity) <= 0 && (
+                        <span className="text-[10px] text-rose-600">Sold out</span>
+                      )}
                       {isSelected && <Check className="w-3.5 h-3.5 text-pink-600 ml-1" />}
                     </button>
                   );
@@ -225,7 +231,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  onClick={() => setQuantity((q) => Math.min(Math.max(stock, 1), q + 1))}
                   className="p-2 text-stone-600 hover:text-pink-600 transition rounded-lg hover:bg-pink-50"
                   aria-label="Increase quantity"
                 >
@@ -233,9 +239,13 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                 </button>
               </div>
 
-              <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> In Stock & Ready to Ship
-              </span>
+              {outOfStock ? (
+                <span className="text-xs text-rose-600 font-medium">Out of stock</span>
+              ) : (
+                <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> {stock <= 5 ? `Only ${stock} left` : "In Stock & Ready to Ship"}
+                </span>
+              )}
             </div>
           </div>
 
@@ -243,7 +253,8 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
           <div className="space-y-3 pt-2">
             <button
               onClick={handleAddToCart}
-              className={`w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-200 transition-all hover:scale-[1.01] active:scale-[0.99] ${
+              disabled={outOfStock}
+              className={`disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-200 transition-all hover:scale-[1.01] active:scale-[0.99] ${
                 addedAnimation ? "ring-4 ring-pink-300" : ""
               }`}
             >
@@ -253,7 +264,8 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
 
             <button
               onClick={handleBuyNow}
-              className="w-full py-3.5 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-medium text-sm transition-all shadow-md active:scale-[0.99]"
+              disabled={outOfStock}
+              className="disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-medium text-sm transition-all shadow-md active:scale-[0.99]"
             >
               Buy It Now
             </button>
