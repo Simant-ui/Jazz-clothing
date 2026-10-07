@@ -2,91 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { MapPin, ChevronDown, Check, X } from "lucide-react";
-
-export const NEPAL_DISTRICTS: string[] = [
-  "Achham",
-  "Arghakhanchi",
-  "Baglung",
-  "Baitadi",
-  "Bajhang",
-  "Bajura",
-  "Banke",
-  "Bardiya",
-  "Bhaktapur",
-  "Bhojpur",
-  "Chitwan",
-  "Dadeldhura",
-  "Dailekh",
-  "Dang",
-  "Darchula",
-  "Dhading",
-  "Dhankuta",
-  "Dhanusha",
-  "Dolakha",
-  "Dolpa",
-  "Doti",
-  "Gorkha",
-  "Gulmi",
-  "Humla",
-  "Ilam",
-  "Jajarkot",
-  "Jhapa",
-  "Jumla",
-  "Kailali",
-  "Kalikot",
-  "Kanchanpur",
-  "Kapilvastu",
-  "Kaski",
-  "Kathmandu",
-  "Kavrepalanchok",
-  "Khotang",
-  "Lalitpur",
-  "Lamjung",
-  "Mahottari",
-  "Makwanpur",
-  "Manang",
-  "Morang",
-  "Mugu",
-  "Mustang",
-  "Myagdi",
-  "Nawalpur",
-  "Nuwakot",
-  "Okhaldhunga",
-  "Palpa",
-  "Panchthar",
-  "Parasi",
-  "Parbat",
-  "Parsa",
-  "Pyuthan",
-  "Ramechhap",
-  "Rasuwa",
-  "Rautahat",
-  "Rolpa",
-  "Rukum East",
-  "Rukum West",
-  "Rupandehi",
-  "Salyan",
-  "Sankhuwasabha",
-  "Saptari",
-  "Sarlahi",
-  "Sindhuli",
-  "Sindhupalchok",
-  "Siraha",
-  "Solukhumbu",
-  "Sunsari",
-  "Surkhet",
-  "Syangja",
-  "Tanahun",
-  "Taplejung",
-  "Terhathum",
-  "Udayapur",
-];
-
-export const KATHMANDU_VALLEY_DISTRICTS = ["Kathmandu", "Lalitpur", "Bhaktapur"];
-
-export function isInsideValleyDistrict(district: string): boolean {
-  return KATHMANDU_VALLEY_DISTRICTS.includes(district);
-}
+import { NEPAL_DISTRICTS, isInsideValleyDistrict, type DistrictCharges, getDistrictRate } from "@/lib/districts";
 
 interface DistrictSelectProps {
   value: string;
@@ -94,6 +10,7 @@ interface DistrictSelectProps {
   placeholder?: string;
   error?: string;
   className?: string;
+  charges?: DistrictCharges;
 }
 
 export function DistrictSelect({
@@ -102,6 +19,7 @@ export function DistrictSelect({
   placeholder = "Type or select district (e.g. Kathmandu, Kaski, Chitwan)...",
   error,
   className = "",
+  charges,
 }: DistrictSelectProps) {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -135,13 +53,19 @@ export function DistrictSelect({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [value]);
 
+  // Districts the admin has disabled are hidden from the storefront.
+  const availableDistricts = useMemo(
+    () => NEPAL_DISTRICTS.filter((d) => getDistrictRate(charges, d).enabled),
+    [charges]
+  );
+
   const filteredDistricts = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     if (!q || q === value.toLowerCase()) {
-      return NEPAL_DISTRICTS;
+      return availableDistricts;
     }
-    return NEPAL_DISTRICTS.filter((d) => d.toLowerCase().includes(q));
-  }, [searchTerm, value]);
+    return availableDistricts.filter((d) => d.toLowerCase().includes(q));
+  }, [searchTerm, value, availableDistricts]);
 
   const handleSelect = (district: string) => {
     setSearchTerm(district);
@@ -157,8 +81,6 @@ export function DistrictSelect({
     setOpen(true);
     inputRef.current?.focus();
   };
-
-  const isCurrentValley = value ? isInsideValleyDistrict(value) : false;
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -189,14 +111,8 @@ export function DistrictSelect({
 
         <div className="flex items-center gap-1 shrink-0">
           {value && (
-            <span
-              className={`hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                isCurrentValley
-                  ? "bg-pink-100 text-pink-700"
-                  : "bg-stone-100 text-stone-600"
-              }`}
-            >
-              {isCurrentValley ? "Valley (Rs. 120)" : "Outside (Rs. 230)"}
+            <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">
+              Rs. {getDistrictRate(charges, value).charge.toLocaleString()}
             </span>
           )}
 
@@ -237,7 +153,7 @@ export function DistrictSelect({
             <span>
               {searchTerm && searchTerm !== value
                 ? `Matching districts (${filteredDistricts.length})`
-                : "All 77 Districts (A–Z)"}
+                : "Districts (A–Z)"}
             </span>
             <span className="text-[9px] text-stone-400">Nepal Delivery</span>
           </div>
@@ -252,7 +168,7 @@ export function DistrictSelect({
             ) : (
               filteredDistricts.map((district) => {
                 const isSelected = value === district;
-                const isValley = isInsideValleyDistrict(district);
+                const rate = getDistrictRate(charges, district).charge;
 
                 return (
                   <button
@@ -271,12 +187,10 @@ export function DistrictSelect({
                         className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
                           isSelected
                             ? "bg-white/20 text-white"
-                            : isValley
-                            ? "bg-pink-100 text-pink-700 font-semibold"
-                            : "bg-stone-100 text-stone-500"
+                            : "bg-pink-100 text-pink-700 font-semibold"
                         }`}
                       >
-                        {isValley ? "Valley" : "Outside"}
+                        Rs. {rate.toLocaleString()}
                       </span>
                     </div>
 

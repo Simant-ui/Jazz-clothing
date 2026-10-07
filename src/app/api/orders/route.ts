@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueOrderId } from "@/lib/orderId";
+import { sendOrderConfirmation } from "@/lib/mailer";
+import { NEPAL_DISTRICTS, getDistrictRate, isInsideValleyDistrict } from "@/lib/districts";
 import { isFonepayEnabled, isFonepayPaid, readPaymentToken } from "@/lib/fonepay";
 
 export async function POST(req: Request) {
@@ -11,14 +13,10 @@ export async function POST(req: Request) {
       phoneNumber,
       email,
       deliveryAddress,
-      deliveryArea = "inside_valley",
       district,
       specialRequest,
       paymentMethod = "cash_on_delivery",
       orderItems,
-      subtotal,
-      deliveryCharge,
-      total,
       paymentToken,
     } = body;
 
@@ -37,9 +35,26 @@ export async function POST(req: Request) {
       );
     }
 
-    if (deliveryArea === "outside_valley" && paymentMethod === "cash_on_delivery") {
+    if (!district || !NEPAL_DISTRICTS.includes(String(district))) {
+      return NextResponse.json({ error: "Please select a valid district" }, { status: 400 });
+    }
+    const settings = await prisma.settings.findFirst();
+    const rate = getDistrictRate(settings?.districtCharges, String(district));
+    if (!rate.enabled) {
+      return NextResponse.json({ error: `Delivery is not available in ${district}` }, { status: 400 });
+    }
+    const deliveryArea = isInsideValleyDistrict(String(district)) ? "inside_valley" : "outside_valley";
+    const codAllowed = rate.cod;
+    const deliveryCharge = rate.charge;
+    const subtotal = orderItems.reduce(
+      (sum: number, i: any) => sum + Number(i.productPrice) * Number(i.productQuantity),
+      0
+    );
+    const total = subtotal + deliveryCharge;
+
+    if (!codAllowed && paymentMethod === "cash_on_delivery") {
       return NextResponse.json(
-        { error: "Cash on delivery is not available outside Kathmandu Valley. Please choose Fonepay." },
+        { error: "Cash on delivery is not available for this district. Please choose Fonepay." },
         { status: 400 }
       );
     }
@@ -83,17 +98,34 @@ export async function POST(req: Request) {
         email: email.trim().toLowerCase(),
         deliveryAddress: deliveryAddress.trim(),
         deliveryArea,
-        district: district ? String(district).trim() : null,
+        district: String(district).trim(),
         specialRequest: specialRequest ? specialRequest.trim() : null,
         paymentMethod,
         paymentRef,
         orderStatus: "processing",
         orderItems: cleanedOrderItems,
-        subtotal: Number(subtotal),
-        deliveryCharge: Number(deliveryCharge),
-        total: Number(total),
+        subtotal,
+        deliveryCharge,
+        total,
       },
     });
+
+    // Email is best-effort: the order is already saved.
+    try {
+      await sendOrderConfirmation({
+        orderId: order.orderId,
+        customerName: order.customerName,
+        email: order.email,
+        paymentMethod: order.paymentMethod,
+        deliveryAddress: order.deliveryAddress,
+        orderItems: cleanedOrderItems,
+        subtotal: Number(order.subtotal),
+        deliveryCharge: Number(order.deliveryCharge),
+        total: Number(order.total),
+      });
+    } catch (mailError) {
+      console.error("Order confirmation email failed", mailError);
+    }
 
     return NextResponse.json({
       success: true,

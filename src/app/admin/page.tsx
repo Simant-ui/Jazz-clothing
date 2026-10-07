@@ -1,5 +1,6 @@
 "use client";
 
+import { NEPAL_DISTRICTS, getDistrictRate } from "@/lib/districts";
 import { useState, useEffect, useRef } from "react";
 import { useInfiniteScroll, ScrollSentinel } from "@/lib/useInfiniteScroll";
 import {
@@ -85,6 +86,7 @@ export default function AdminDashboardPage() {
   const [messages, setMessages] = useState<any[]>([]);
   const [expandedMessageId, setExpandedMessageId] = useState<string | null>(null);
   const [settings, setSettings] = useState<any>(null);
+  const [districtSearch, setDistrictSearch] = useState("");
   const [settingsTab, setSettingsTab] = useState<"delivery" | "fonepay" | "smtp">("delivery");
   const [homepageSections, setHomepageSections] = useState<HomepageSectionConfig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -2321,35 +2323,60 @@ export default function AdminDashboardPage() {
               <>
                 <div>
                   <h2 className="text-lg font-serif font-bold text-stone-900">Delivery Charges</h2>
-                  <p className="text-xs text-stone-500">Shipping rates applied at checkout.</p>
+                  <p className="text-xs text-stone-500">Set the delivery charge for each district.</p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {(
-                    [
-                      ["insideValleyDeliveryCharge", "Inside Valley Delivery Charge (NPR)", 100],
-                      ["outsideValleyDeliveryCharge", "Outside Valley Delivery Charge (NPR)", 200],
-                    ] as const
-                  ).map(([key, label, fallback]) => (
-                    <div key={key}>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5">{label}</label>
-                      <input
-                        type="number"
-                        value={settings[key] ?? fallback}
-                        onChange={(e) => setSettings({ ...settings, [key]: Number(e.target.value) })}
-                        className="w-full px-4 py-2.5 rounded-xl border border-pink-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-100"
-                      />
-                    </div>
-                  ))}
+                <input
+                  type="text"
+                  value={districtSearch}
+                  onChange={(e) => setDistrictSearch(e.target.value)}
+                  placeholder="Search district..."
+                  className="w-full sm:w-72 px-4 py-2.5 rounded-xl border border-pink-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-100"
+                />
+                <p className="text-xs text-stone-500">
+                  Districts with no price set are charged Rs. 0. Turn Enabled off to hide a district from the store. COD controls whether Cash on Delivery is offered there.
+                </p>
+                <div className="rounded-2xl border border-pink-100 divide-y divide-pink-50 max-h-[28rem] overflow-y-auto">
+                  {NEPAL_DISTRICTS.filter((d) =>
+                    d.toLowerCase().includes(districtSearch.trim().toLowerCase())
+                  ).map((d) => {
+                    const rate = getDistrictRate(settings.districtCharges, d);
+                    const update = (patch: Partial<{ charge: number; enabled: boolean; cod: boolean }>) =>
+                      setSettings({
+                        ...settings,
+                        districtCharges: { ...settings.districtCharges, [d]: { ...rate, ...patch } },
+                      });
+                    return (
+                      <div key={d} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                        <span className={`text-sm font-medium ${rate.enabled ? "text-stone-900" : "text-stone-400 line-through"}`}>
+                          {d}
+                        </span>
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs text-stone-500">Rs.</span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={rate.charge}
+                              onChange={(e) => update({ charge: Math.max(0, Number(e.target.value)) })}
+                              className="w-24 px-3 py-1.5 rounded-lg border border-pink-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-100"
+                            />
+                          </div>
+                          <label className={`flex items-center gap-1.5 text-xs ${rate.enabled ? "text-stone-600" : "text-stone-300"}`}>
+                            COD
+                            <Switch checked={rate.cod} onChange={(v) => update({ cod: v })} />
+                          </label>
+                          <label className="flex items-center gap-1.5 text-xs text-stone-600">
+                            Enabled
+                            <Switch checked={rate.enabled} onChange={(v) => update({ enabled: v })} />
+                          </label>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
                 <button
                   onClick={() =>
-                    handleSaveSettings(
-                      {
-                        insideValleyDeliveryCharge: settings.insideValleyDeliveryCharge,
-                        outsideValleyDeliveryCharge: settings.outsideValleyDeliveryCharge,
-                      },
-                      "Delivery charges saved!"
-                    )
+                    handleSaveSettings({ districtCharges: settings.districtCharges ?? {} }, "Delivery charges saved!")
                   }
                   className="px-6 py-3 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xs shadow-md shadow-pink-200 flex items-center gap-1.5 cursor-pointer"
                 >

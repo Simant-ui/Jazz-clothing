@@ -44,8 +44,7 @@ model Product {
 model Settings {
   id                          String   @id @default(uuid())
   homepageSections            Json     @map("homepage_sections") // Array of: { sectionName: string, productIds: string[] }
-  insideValleyDeliveryCharge  Decimal  @default(100.00) @map("inside_valley_delivery_charge") @db.Decimal(10, 2)
-  outsideValleyDeliveryCharge Decimal  @default(200.00) @map("outside_valley_delivery_charge") @db.Decimal(10, 2)
+  districtCharges             Json?    @map("district_charges") // { [district]: { charge, enabled, cod } }; missing district = enabled, Rs. 0
   fonepayConfig               Json?    @map("fonepay_config") // { merchantCode, username, password, apiKey, isLive }
   smtpConfig                  Json?    @map("smtp_config")    // { host, port, user, pass, fromEmail }
   createdAt                   DateTime @default(now()) @map("created_at")

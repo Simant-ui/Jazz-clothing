@@ -184,8 +184,7 @@ async function main() {
   if (!existingSettings) {
     await prisma.settings.create({
       data: {
-        insideValleyDeliveryCharge: 100.00,
-        outsideValleyDeliveryCharge: 200.00,
+        districtCharges: {},
         homepageSections: [
           {
             sectionName: "Featured Collection",

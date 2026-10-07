@@ -28,6 +28,7 @@ import {
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { useToast } from "@/components/Toast";
 import { DistrictSelect } from "@/components/DistrictSelect";
+import { getDistrictRate, type DistrictCharges } from "@/lib/districts";
 
 const QR_VALIDITY_SECONDS = 300;
 
@@ -37,10 +38,7 @@ export default function CheckoutPage() {
   const router = useRouter();
 
   // Delivery settings state
-  const [deliveryRates, setDeliveryRates] = useState({
-    insideValley: 100,
-    outsideValley: 200,
-  });
+  const [districtCharges, setDistrictCharges] = useState<DistrictCharges>({});
 
   // Form state
   const [formData, setFormData] = useState({
@@ -49,7 +47,6 @@ export default function CheckoutPage() {
     email: "",
     deliveryAddress: "",
     district: "",
-    deliveryArea: "inside_valley" as "inside_valley" | "outside_valley",
     specialRequest: "",
     paymentMethod: "fonepay" as "fonepay" | "cash_on_delivery",
   });
@@ -85,30 +82,23 @@ export default function CheckoutPage() {
           setFonepayEnabled(false);
           setFormData((f) => ({ ...f, paymentMethod: "cash_on_delivery" }));
         }
-        if (
-          typeof data.insideValleyDeliveryCharge === "number" &&
-          typeof data.outsideValleyDeliveryCharge === "number"
-        ) {
-          setDeliveryRates({
-            insideValley: Number(data.insideValleyDeliveryCharge),
-            outsideValley: Number(data.outsideValleyDeliveryCharge),
-          });
+        if (data.districtCharges && typeof data.districtCharges === "object") {
+          setDistrictCharges(data.districtCharges);
         }
       })
       .catch((err) => console.error("Error fetching settings:", err));
   }, []);
 
   // When delivery area is outside valley, cash on delivery is not allowed: default to fonepay
+  const codAllowed = formData.district ? getDistrictRate(districtCharges, formData.district).cod : true;
+
   useEffect(() => {
-    if (formData.deliveryArea === "outside_valley" && formData.paymentMethod === "cash_on_delivery") {
+    if (!codAllowed && formData.paymentMethod === "cash_on_delivery") {
       setFormData((f) => ({ ...f, paymentMethod: "fonepay" }));
     }
-  }, [formData.deliveryArea, formData.paymentMethod]);
+  }, [codAllowed, formData.paymentMethod]);
 
-  const deliveryFee =
-    formData.deliveryArea === "inside_valley"
-      ? deliveryRates.insideValley
-      : deliveryRates.outsideValley;
+  const deliveryFee = formData.district ? getDistrictRate(districtCharges, formData.district).charge : 0;
 
   const grandTotal = subtotal + deliveryFee;
 
@@ -131,8 +121,11 @@ export default function CheckoutPage() {
     if (!formData.deliveryAddress.trim()) {
       newErrors.deliveryAddress = "Delivery address is required";
     }
-    if (formData.deliveryArea === "outside_valley" && formData.paymentMethod === "cash_on_delivery") {
-      newErrors.paymentMethod = "Cash on delivery is unavailable outside Kathmandu Valley. Please choose Fonepay.";
+    if (formData.district && !getDistrictRate(districtCharges, formData.district).enabled) {
+      newErrors.district = "Delivery is not available in this district";
+    }
+    if (!codAllowed && formData.paymentMethod === "cash_on_delivery") {
+      newErrors.paymentMethod = "Cash on delivery is unavailable for this district. Please choose Fonepay.";
     }
 
     setErrors(newErrors);
@@ -355,14 +348,10 @@ export default function CheckoutPage() {
         phoneNumber: formData.phoneNumber,
         email: formData.email,
         deliveryAddress: formData.deliveryAddress,
-        deliveryArea: formData.deliveryArea,
         district: formData.district || null,
         specialRequest: formData.specialRequest,
         paymentMethod: formData.paymentMethod,
         paymentToken: token,
-        subtotal,
-        deliveryCharge: deliveryFee,
-        total: grandTotal,
         orderItems: cart.map((item) => ({
           productId: item.productId,
           productName: item.productName,
@@ -526,74 +515,8 @@ export default function CheckoutPage() {
                 <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 text-xs font-bold flex items-center justify-center">
                   2
                 </span>
-                <span>Delivery Location & Zone</span>
+                <span>Delivery Location</span>
               </h2>
-
-              {/* Delivery Zone Selection */}
-              <div className="space-y-3">
-                <label className="block text-xs font-semibold text-stone-700">
-                  Select Delivery Zone:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label
-                    className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                      formData.deliveryArea === "inside_valley"
-                        ? "border-pink-500 bg-pink-50/50 shadow-xs"
-                        : "border-stone-200 hover:border-pink-200 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="deliveryArea"
-                        value="inside_valley"
-                        checked={formData.deliveryArea === "inside_valley"}
-                        onChange={() =>
-                          setFormData({ ...formData, deliveryArea: "inside_valley" })
-                        }
-                        className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
-                      />
-                      <div className="font-semibold text-sm text-stone-800">
-                        Inside Kathmandu Valley
-                      </div>
-                    </div>
-                    <span className="font-bold text-sm text-pink-600 shrink-0 ml-2">
-                      Rs. {deliveryRates.insideValley}
-                    </span>
-                  </label>
-
-                  <label
-                    className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                      formData.deliveryArea === "outside_valley"
-                        ? "border-pink-500 bg-pink-50/50 shadow-xs"
-                        : "border-stone-200 hover:border-pink-200 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="deliveryArea"
-                        value="outside_valley"
-                        checked={formData.deliveryArea === "outside_valley"}
-                        onChange={() =>
-                          setFormData({
-                            ...formData,
-                            deliveryArea: "outside_valley",
-                            paymentMethod: "fonepay",
-                          })
-                        }
-                        className="text-pink-600 focus:ring-pink-500 w-4 h-4 shrink-0"
-                      />
-                      <div className="font-semibold text-sm text-stone-800">
-                        Outside Kathmandu Valley (Overall Nepal)
-                      </div>
-                    </div>
-                    <span className="font-bold text-sm text-pink-600 shrink-0 ml-2">
-                      Rs. {deliveryRates.outsideValley}
-                    </span>
-                  </label>
-                </div>
-              </div>
 
               {/* District Selection */}
               <div>
@@ -602,14 +525,16 @@ export default function CheckoutPage() {
                 </label>
                 <DistrictSelect
                   value={formData.district}
-                  onChange={(selectedDistrict, suggestedZone) => {
+                  charges={districtCharges}
+                  onChange={(selectedDistrict) => {
                     setFormData((prev) => {
                       const updated = { ...prev, district: selectedDistrict };
-                      if (suggestedZone) {
-                        updated.deliveryArea = suggestedZone;
-                        if (suggestedZone === "outside_valley" && prev.paymentMethod === "cash_on_delivery") {
-                          updated.paymentMethod = "fonepay";
-                        }
+                      if (
+                        selectedDistrict &&
+                        !getDistrictRate(districtCharges, selectedDistrict).cod &&
+                        prev.paymentMethod === "cash_on_delivery"
+                      ) {
+                        updated.paymentMethod = "fonepay";
                       }
                       return updated;
                     });
@@ -621,7 +546,9 @@ export default function CheckoutPage() {
                   <p className="text-xs text-red-500 mt-1">{errors.district}</p>
                 ) : (
                   <p className="text-[11px] text-stone-400 mt-1">
-                    Available for all 77 districts across Nepal.
+                    {formData.district
+                      ? `Delivery charge for ${formData.district}: Rs. ${deliveryFee.toLocaleString()}`
+                      : "Select your district to see the delivery charge."}
                   </p>
                 )}
               </div>
@@ -707,7 +634,7 @@ export default function CheckoutPage() {
 
                 {/* Cash on Delivery Option */}
                 {(() => {
-                  const isCodDisabled = formData.deliveryArea === "outside_valley";
+                  const isCodDisabled = !codAllowed;
                   return (
                     <label
                       className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3.5 transition-all ${
@@ -863,9 +790,11 @@ export default function CheckoutPage() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-1">
                     <span>Delivery Charge</span>
-                    <span className="text-[10px] text-pink-600 font-semibold uppercase">
-                      ({formData.deliveryArea === "inside_valley" ? "Inside Valley" : "Outside Valley"})
-                    </span>
+                    {formData.district && (
+                      <span className="text-[10px] text-pink-600 font-semibold uppercase">
+                        ({formData.district})
+                      </span>
+                    )}
                   </div>
                   <span className="font-semibold text-stone-900">
                     Rs. {deliveryFee.toLocaleString()}

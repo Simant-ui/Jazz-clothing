@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { testFonepayCredentials } from "@/lib/fonepay";
+import { NEPAL_DISTRICTS, type DistrictCharges } from "@/lib/districts";
 
 export async function GET() {
   try {
@@ -15,8 +16,7 @@ export async function PUT(req: Request) {
   try {
     const body = await req.json();
     const {
-      insideValleyDeliveryCharge,
-      outsideValleyDeliveryCharge,
+      districtCharges,
       homepageSections,
       fonepayConfig,
       smtpConfig,
@@ -50,20 +50,28 @@ export async function PUT(req: Request) {
       }
     }
 
+    // Keep only known districts with a valid non-negative charge.
+    let cleanCharges: DistrictCharges | undefined;
+    if (districtCharges !== undefined) {
+      cleanCharges = {};
+      for (const d of NEPAL_DISTRICTS) {
+        const e = districtCharges?.[d];
+        if (!e) continue;
+        const charge = Number(e.charge);
+        if (!Number.isFinite(charge) || charge < 0) {
+          return NextResponse.json({ error: `Invalid delivery charge for ${d}` }, { status: 400 });
+        }
+        cleanCharges[d] = { charge, enabled: e.enabled !== false, cod: e.cod === true };
+      }
+    }
+
     let settings = await prisma.settings.findFirst();
 
     if (settings) {
       settings = await prisma.settings.update({
         where: { id: settings.id },
         data: {
-          insideValleyDeliveryCharge:
-            insideValleyDeliveryCharge !== undefined
-              ? Number(insideValleyDeliveryCharge)
-              : undefined,
-          outsideValleyDeliveryCharge:
-            outsideValleyDeliveryCharge !== undefined
-              ? Number(outsideValleyDeliveryCharge)
-              : undefined,
+          districtCharges: cleanCharges,
           homepageSections: homepageSections !== undefined ? homepageSections : undefined,
           fonepayConfig: fonepayConfig !== undefined ? fonepayConfig : undefined,
           smtpConfig: smtpConfig !== undefined ? smtpConfig : undefined,
@@ -72,8 +80,7 @@ export async function PUT(req: Request) {
     } else {
       settings = await prisma.settings.create({
         data: {
-          insideValleyDeliveryCharge: Number(insideValleyDeliveryCharge ?? 100),
-          outsideValleyDeliveryCharge: Number(outsideValleyDeliveryCharge ?? 200),
+          districtCharges: cleanCharges ?? {},
           homepageSections: homepageSections || [],
           fonepayConfig: fonepayConfig || null,
           smtpConfig: smtpConfig || null,
