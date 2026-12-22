@@ -8,7 +8,12 @@ export async function GET(req: Request) {
     const include = { _count: { select: { products: true } } };
     if (page) {
       const where = page.search
-        ? { OR: [{ name: { contains: page.search } }, { slug: { contains: page.search } }] }
+        ? {
+            OR: [
+              { name: { contains: page.search, mode: "insensitive" as const } },
+              { slug: { contains: page.search, mode: "insensitive" as const } },
+            ],
+          }
         : {};
       const [items, total] = await Promise.all([
         prisma.productCategory.findMany({

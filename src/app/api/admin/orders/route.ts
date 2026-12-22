@@ -18,10 +18,10 @@ export async function GET(req: Request) {
       if (status && status !== "all") where.orderStatus = status;
       if (search) {
         where.OR = [
-          { orderId: { contains: search } },
-          { customerName: { contains: search } },
-          { phoneNumber: { contains: search } },
-          { email: { contains: search } },
+          { orderId: { contains: search, mode: "insensitive" } },
+          { customerName: { contains: search, mode: "insensitive" } },
+          { phoneNumber: { contains: search, mode: "insensitive" } },
+          { email: { contains: search, mode: "insensitive" } },
         ];
       }
       if (startDate || endDate) {

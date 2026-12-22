@@ -10,10 +10,10 @@ export async function GET(req: Request) {
       if (page.status === "unread") where.isRead = false;
       if (page.search) {
         where.OR = [
-          { name: { contains: page.search } },
-          { email: { contains: page.search } },
-          { subject: { contains: page.search } },
-          { message: { contains: page.search } },
+          { name: { contains: page.search, mode: "insensitive" } },
+          { email: { contains: page.search, mode: "insensitive" } },
+          { subject: { contains: page.search, mode: "insensitive" } },
+          { message: { contains: page.search, mode: "insensitive" } },
         ];
       }
       const [items, total] = await Promise.all([
