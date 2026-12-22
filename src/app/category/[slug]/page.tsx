@@ -14,10 +14,12 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = await prisma.productCategory.findUnique({
-    where: { slug },
-    select: { name: true, image: true },
-  });
+  const category = await prisma.productCategory
+    .findUnique({
+      where: { slug },
+      select: { name: true, image: true },
+    })
+    .catch(() => null);
   if (!category) return { title: "Category Not Found | Jazz Clothing", robots: { index: false } };
 
   const title = `${category.name} | Shop Online in Nepal | Jazz Clothing`;
@@ -34,23 +36,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CategoryPage({ params }: PageProps) {
   const { slug } = await params;
 
-  const category = await prisma.productCategory.findUnique({
-    where: { slug },
-  });
+  const category = await prisma.productCategory
+    .findUnique({
+      where: { slug },
+    })
+    .catch(() => null);
 
   if (!category) {
     notFound();
   }
 
-  const products = await prisma.product.findMany({
-    where: { categoryId: category.id },
-    include: {
-      category: {
-        select: { name: true, slug: true },
+  const products = await prisma.product
+    .findMany({
+      where: { categoryId: category.id },
+      include: {
+        category: {
+          select: { name: true, slug: true },
+        },
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      orderBy: { createdAt: "desc" },
+    })
+    .catch(() => []);
 
   const productList: ProductData[] = products.map((p) => ({
     id: p.id,

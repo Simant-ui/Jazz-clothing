@@ -81,28 +81,16 @@ export function Navbar() {
               ) : (
                 <>
                   <Link
-                    href="/category/dresses"
+                    href="/products"
                     className="hover:text-[#B85C6A] transition-colors py-1 border-b-2 border-transparent hover:border-[#B85C6A]"
                   >
-                    Dresses
+                    Shop
                   </Link>
                   <Link
-                    href="/category/coord-sets"
+                    href="/categories"
                     className="hover:text-[#B85C6A] transition-colors py-1 border-b-2 border-transparent hover:border-[#B85C6A]"
                   >
-                    Co-ord Sets
-                  </Link>
-                  <Link
-                    href="/category/tops-shirts"
-                    className="hover:text-[#B85C6A] transition-colors py-1 border-b-2 border-transparent hover:border-[#B85C6A]"
-                  >
-                    Tops
-                  </Link>
-                  <Link
-                    href="/category/bottoms-pants"
-                    className="hover:text-[#B85C6A] transition-colors py-1 border-b-2 border-transparent hover:border-[#B85C6A]"
-                  >
-                    Bottoms
+                    Categories
                   </Link>
                 </>
               )}
