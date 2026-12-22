@@ -26,7 +26,7 @@ export function Breadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`flex items-center text-xs text-stone-500 overflow-x-auto no-scrollbar py-1 ${className}`}
+      className={`flex items-center text-xs text-[#7A635A] overflow-x-auto no-scrollbar py-1 ${className}`}
     >
       <ol
         className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
@@ -47,7 +47,7 @@ export function Breadcrumb({
             >
               {isLast || !item.href ? (
                 <span
-                  className="font-medium text-stone-800 max-w-[180px] sm:max-w-xs truncate"
+                  className="font-medium text-[#633D30] max-w-[180px] sm:max-w-xs truncate"
                   aria-current="page"
                   itemProp="name"
                 >
@@ -56,11 +56,11 @@ export function Breadcrumb({
               ) : (
                 <Link
                   href={item.href}
-                  className="inline-flex items-center gap-1 hover:text-pink-600 transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-[#B85C6A] transition-colors"
                   itemProp="item"
                 >
                   {isHome && showHomeIcon && (
-                    <Home className="w-3.5 h-3.5 text-stone-400 -mt-0.5 group-hover:text-pink-600 transition-colors" />
+                    <Home className="w-3.5 h-3.5 text-[#C87980] -mt-0.5 transition-colors" />
                   )}
                   <span itemProp="name">{item.label}</span>
                 </Link>
@@ -69,7 +69,7 @@ export function Breadcrumb({
 
               {!isLast && (
                 <ChevronRight
-                  className="w-3.5 h-3.5 text-stone-300 shrink-0 select-none"
+                  className="w-3.5 h-3.5 text-[#E8D5C4] shrink-0 select-none"
                   aria-hidden="true"
                 />
               )}

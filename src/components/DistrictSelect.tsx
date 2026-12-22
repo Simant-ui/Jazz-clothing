@@ -86,15 +86,15 @@ export function DistrictSelect({
     <div ref={containerRef} className={`relative ${className}`}>
       {/* Modern Searchable Input Field */}
       <div
-        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border bg-white transition-all shadow-xs ${
+        className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border bg-[#FFFCF8] transition-all shadow-2xs ${
           error
-            ? "border-red-400 ring-2 ring-red-100 bg-red-50/20"
+            ? "border-[#B84A52] ring-2 ring-[#F6E3DF] bg-[#F6E3DF]/30"
             : open
-            ? "border-pink-500 ring-2 ring-pink-100"
-            : "border-pink-200 hover:border-pink-300"
+            ? "border-[#B85C6A] ring-2 ring-[#F6E3DF]"
+            : "border-[#E8D5C4] hover:border-[#C87980]"
         }`}
       >
-        <MapPin className="w-4 h-4 text-pink-500 shrink-0" />
+        <MapPin className="w-4 h-4 text-[#C87980] shrink-0" />
 
         <input
           ref={inputRef}
@@ -106,12 +106,12 @@ export function DistrictSelect({
             setSearchTerm(e.target.value);
             if (!open) setOpen(true);
           }}
-          className="w-full text-sm text-stone-900 placeholder:text-stone-400 bg-transparent border-0 outline-none p-0 focus:ring-0"
+          className="w-full text-sm text-[#3D302B] placeholder:text-[#7A635A]/60 bg-transparent border-0 outline-none p-0 focus:ring-0"
         />
 
         <div className="flex items-center gap-1 shrink-0">
           {value && (
-            <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700">
+            <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F6E3DF] text-[#633D30] border border-[#E8D5C4]">
               Rs. {getDistrictRate(charges, value).charge.toLocaleString()}
             </span>
           )}
@@ -138,7 +138,7 @@ export function DistrictSelect({
           >
             <ChevronDown
               className={`w-4 h-4 transition-transform duration-200 ${
-                open ? "rotate-180 text-pink-600" : ""
+                open ? "rotate-180 text-[#B85C6A]" : ""
               }`}
             />
           </button>
@@ -147,7 +147,7 @@ export function DistrictSelect({
 
       {/* Dropdown Options Menu */}
       {open && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl border border-pink-200 shadow-xl overflow-hidden z-50 animate-in fade-in-50 zoom-in-98 duration-100">
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#FFFCF8] rounded-2xl border border-[#E8D5C4] shadow-lg overflow-hidden z-50 animate-in fade-in-50 zoom-in-98 duration-100">
           {/* List Header */}
           <div className="px-3.5 py-1.5 text-[10px] font-semibold text-stone-400 uppercase tracking-wider bg-stone-50/80 border-b border-stone-100 flex justify-between items-center">
             <span>
@@ -177,8 +177,8 @@ export function DistrictSelect({
                     onClick={() => handleSelect(district)}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition cursor-pointer border-0 outline-none ${
                       isSelected
-                        ? "bg-pink-500 text-white font-semibold shadow-xs"
-                        : "text-stone-700 hover:bg-pink-50 hover:text-pink-900 bg-transparent"
+                        ? "bg-[#C87980] text-white font-semibold shadow-2xs"
+                        : "text-[#3D302B] hover:bg-[#F6E3DF] hover:text-[#633D30] bg-transparent"
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export function DistrictSelect({
                         className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${
                           isSelected
                             ? "bg-white/20 text-white"
-                            : "bg-pink-100 text-pink-700 font-semibold"
+                            : "bg-[#F6E3DF] text-[#633D30] font-semibold"
                         }`}
                       >
                         Rs. {rate.toLocaleString()}

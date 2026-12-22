@@ -1,6 +1,6 @@
 import path from "path";
 
-export const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || "uploads");
+export const UPLOAD_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "uploads");
 
 export const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": ".jpg",

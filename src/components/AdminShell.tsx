@@ -61,7 +61,7 @@ export function AdminShell({ activeTab, onSelect, counts = {}, adminEmail, onLog
     <div className="px-4 h-16 flex items-center justify-between gap-3 border-b border-stone-100">
       <Link href="/admin" className="flex items-center min-w-0">
         {!collapsed ? (
-          <p className="font-serif font-bold text-xl text-stone-900 truncate tracking-tight">Daisy Hub</p>
+          <p className="font-serif font-bold text-xl text-stone-900 truncate tracking-tight">Jazz Clothing</p>
         ) : (
           <p className="font-serif font-bold text-lg text-pink-600">DH</p>
         )}
@@ -79,7 +79,7 @@ export function AdminShell({ activeTab, onSelect, counts = {}, adminEmail, onLog
       <div className="hidden lg:block px-3 pt-3">
         <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-sm">
           <Store className="w-4 h-4 text-stone-500 shrink-0" />
-          <span className="truncate font-medium text-stone-800">Daisy Hub Couture</span>
+          <span className="truncate font-medium text-stone-800">Jazz Clothing Couture</span>
         </div>
       </div>
     )}

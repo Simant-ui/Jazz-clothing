@@ -95,7 +95,7 @@ export function Select({
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={onKeyDown}
-        className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left rounded-xl border border-pink-200 bg-white text-stone-800 hover:border-pink-300 focus:outline-none focus:ring-2 focus:ring-pink-100 focus:border-pink-500 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${buttonClassName}`}
+        className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left rounded-xl border border-[#E8D5C4] bg-[#FFFCF8] text-[#3D302B] hover:border-[#C87980] focus:outline-none focus:ring-2 focus:ring-[#F6E3DF] focus:border-[#B85C6A] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${buttonClassName}`}
       >
         <span className={selected ? "" : "text-stone-400"}>{selected?.label ?? placeholder}</span>
         <ChevronDown
@@ -127,7 +127,7 @@ export function Select({
               minWidth: rect.width,
               zIndex: 1000,
             }}
-            className="max-h-60 overflow-auto rounded-xl border border-pink-100 bg-white p-1 shadow-xl shadow-pink-100/60"
+            className="max-h-60 overflow-auto rounded-xl border border-[#E8D5C4] bg-[#FFFCF8] p-1 shadow-lg shadow-[#3D302B]/10"
           >
             {options.map((o, i) => {
               const isSelected = o.value === value;
@@ -139,11 +139,11 @@ export function Select({
                   onMouseEnter={() => setActiveIndex(i)}
                   onClick={() => choose(o.value)}
                   className={`flex items-center justify-between gap-3 px-3 py-2 text-xs rounded-lg cursor-pointer whitespace-nowrap ${
-                    i === activeIndex ? "bg-pink-50 text-pink-700" : "text-stone-700"
+                    i === activeIndex ? "bg-[#F6E3DF] text-[#633D30]" : "text-[#3D302B]"
                   } ${isSelected ? "font-semibold" : ""}`}
                 >
                   <span>{o.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-pink-600" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[#B85C6A]" />}
                 </li>
               );
             })}

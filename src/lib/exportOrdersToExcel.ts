@@ -1,6 +1,6 @@
 import * as XLSX from "xlsx";
 
-export function exportOrdersToExcel(orders: any[], filenamePrefix = "daisy_hub_orders") {
+export function exportOrdersToExcel(orders: any[], filenamePrefix = "jazz_clothing_orders") {
   if (!orders || orders.length === 0) {
     alert("No orders available to export.");
     return;

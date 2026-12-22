@@ -36,7 +36,16 @@ export function useServerTable<T>({ endpoint, enabled, search = "", filters = {}
         ...JSON.parse(filtersKey),
       });
       const res = await fetch(`${endpoint}?${params}`);
-      if (!res.ok) throw new Error("Failed to load data");
+      if (!res.ok) {
+        let message = `Failed to load data (${res.status})`;
+        try {
+          const err = await res.json();
+          if (err?.error) message = err.error;
+        } catch {
+          // ignore non-JSON error body
+        }
+        throw new Error(message);
+      }
       return res.json();
     },
     [endpoint, pageSize, debounced, filtersKey]
@@ -53,7 +62,7 @@ export function useServerTable<T>({ endpoint, enabled, search = "", filters = {}
         setTotal(data.total);
         setHasMore(data.hasMore);
       })
-      .catch((e) => console.error(e))
+      .catch((e) => console.warn("[useServerTable]", endpoint, e instanceof Error ? e.message : e))
       .finally(() => {
         if (gen === generation.current) setLoading(false);
       });
@@ -70,7 +79,7 @@ export function useServerTable<T>({ endpoint, enabled, search = "", filters = {}
       setTotal(data.total);
       setHasMore(data.hasMore);
     } catch (e) {
-      console.error(e);
+      console.warn("[useServerTable]", endpoint, e instanceof Error ? e.message : e);
     } finally {
       if (gen === generation.current) setLoading(false);
     }

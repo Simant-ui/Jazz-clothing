@@ -13,37 +13,37 @@ export async function Footer() {
     .catch(() => []);
 
   return (
-    <footer className="bg-stone-900 text-stone-300 pt-16 pb-12 border-t border-pink-950">
+    <footer className="bg-[#3D302B] text-[#E8D5C4] pt-16 pb-12 border-t border-[#C87980]/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Value Proposition Badges */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-12 border-b border-stone-800">
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-stone-800/40 border border-stone-700/50">
-            <div className="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center shrink-0">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-12 border-b border-[#633D30]">
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#633D30]/40 border border-[#E8D5C4]/15">
+            <div className="w-12 h-12 rounded-xl bg-[#C87980]/20 text-[#F6E3DF] flex items-center justify-center shrink-0">
               <Truck className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-white font-medium text-sm">Swift Nepal Delivery</h4>
-              <p className="text-xs text-stone-400 mt-0.5">Inside valley (Rs. 100) & Outside valley (Rs. 200)</p>
+              <h4 className="text-[#FFFCF8] font-medium text-sm">Swift Nepal Delivery</h4>
+              <p className="text-xs text-[#E8D5C4]/80 mt-0.5">Inside valley (Rs. 100) & Outside valley (Rs. 200)</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-stone-800/40 border border-stone-700/50">
-            <div className="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#633D30]/40 border border-[#E8D5C4]/15">
+            <div className="w-12 h-12 rounded-xl bg-[#C87980]/20 text-[#F6E3DF] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-white font-medium text-sm">Fonepay QR & COD</h4>
-              <p className="text-xs text-stone-400 mt-0.5">Instant dynamic QR payment or Cash on Delivery</p>
+              <h4 className="text-[#FFFCF8] font-medium text-sm">Fonepay QR & COD</h4>
+              <p className="text-xs text-[#E8D5C4]/80 mt-0.5">Instant dynamic QR payment or Cash on Delivery</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-stone-800/40 border border-stone-700/50">
-            <div className="w-12 h-12 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#633D30]/40 border border-[#E8D5C4]/15">
+            <div className="w-12 h-12 rounded-xl bg-[#C87980]/20 text-[#F6E3DF] flex items-center justify-center shrink-0">
               <RotateCcw className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-white font-medium text-sm">Seamless Tracking</h4>
-              <p className="text-xs text-stone-400 mt-0.5">Instant real-time order tracking with 6-char ID</p>
+              <h4 className="text-[#FFFCF8] font-medium text-sm">Seamless Tracking</h4>
+              <p className="text-xs text-[#E8D5C4]/80 mt-0.5">Instant real-time order tracking with 6-char ID</p>
             </div>
           </div>
         </div>
@@ -53,24 +53,24 @@ export async function Footer() {
           {/* Brand Col */}
           <div className="space-y-4">
             <Link href="/" className="inline-block group">
-              <span className="text-2xl font-serif font-bold text-white tracking-tight group-hover:text-pink-400 transition-colors">
-                Daisy Hub
+              <span className="text-3xl font-script font-normal text-[#FFF8F0] group-hover:text-[#F6E3DF] transition-colors">
+                Jazz Clothing
               </span>
             </Link>
-            <p className="text-sm text-stone-400 leading-relaxed">
+            <p className="text-sm text-[#E8D5C4]/80 leading-relaxed">
               Curating elevated aesthetics, graceful silhouettes, and modern ladies wear designed for effortless everyday luxury.
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-white font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
+            <h3 className="text-[#FFFCF8] font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
               Shop Categories
             </h3>
-            <ul className="space-y-2 text-sm text-stone-400">
+            <ul className="space-y-2 text-sm text-[#E8D5C4]/80">
               {categories.map((cat) => (
                 <li key={cat.id}>
-                  <Link href={`/category/${cat.slug}`} className="hover:text-pink-400 transition">{cat.name}</Link>
+                  <Link href={`/category/${cat.slug}`} className="hover:text-[#F6E3DF] transition">{cat.name}</Link>
                 </li>
               ))}
             </ul>
@@ -78,41 +78,41 @@ export async function Footer() {
 
           {/* Customer Care */}
           <div>
-            <h3 className="text-white font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
+            <h3 className="text-[#FFFCF8] font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
               Customer Support
             </h3>
-            <ul className="space-y-2 text-sm text-stone-400">
+            <ul className="space-y-2 text-sm text-[#E8D5C4]/80">
               <li>
-                <Link href="/track" className="hover:text-pink-400 transition">Track Your Order</Link>
+                <Link href="/track" className="hover:text-[#F6E3DF] transition">Track Your Order</Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-pink-400 transition">About Us</Link>
+                <Link href="/about" className="hover:text-[#F6E3DF] transition">About Us</Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-pink-400 transition">Contact Us</Link>
+                <Link href="/contact" className="hover:text-[#F6E3DF] transition">Contact Us</Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-pink-400 transition">Terms & Conditions</Link>
+                <Link href="/terms" className="hover:text-[#F6E3DF] transition">Terms & Conditions</Link>
               </li>
             </ul>
           </div>
 
           {/* Contact Details */}
           <div>
-            <h3 className="text-white font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
+            <h3 className="text-[#FFFCF8] font-serif font-semibold text-sm mb-4 tracking-wide uppercase">
               Get in Touch
             </h3>
-            <ul className="space-y-3 text-sm text-stone-400">
+            <ul className="space-y-3 text-sm text-[#E8D5C4]/80">
               <li className="flex items-center gap-2.5">
-                <MapPin className="w-4 h-4 text-pink-500 shrink-0" />
+                <MapPin className="w-4 h-4 text-[#C87980] shrink-0" />
                 <span>Kathmandu, Nepal</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="w-4 h-4 text-pink-500 shrink-0" />
+                <Phone className="w-4 h-4 text-[#C87980] shrink-0" />
                 <span>+977 980-0000000</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-pink-500 shrink-0" />
+                <Mail className="w-4 h-4 text-[#C87980] shrink-0" />
                 <span>{SUPPORT_EMAIL}</span>
               </li>
             </ul>
@@ -120,21 +120,21 @@ export async function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-4">
+        <div className="pt-8 border-t border-[#633D30] flex flex-col sm:flex-row items-center justify-between text-xs text-[#E8D5C4]/70 gap-4">
           <div className="flex flex-col items-center sm:items-start gap-3">
-            <span className="text-stone-400 font-medium">Payments Accepted:</span>
+            <span className="text-[#E8D5C4] font-medium">Payments Accepted:</span>
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4">
-            <span className="flex items-center gap-2 bg-white rounded-lg px-3 py-1.5">
+            <span className="flex items-center gap-2 bg-[#FFFCF8] rounded-lg px-3 py-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/fonepaylogo.png" alt="Fonepay" className="h-5 w-auto" />
             </span>
-            <span className="flex items-center gap-1.5 bg-stone-800 border border-stone-700 rounded-lg px-3 py-1.5 text-stone-200 font-medium">
-              <Banknote className="w-4 h-4 text-pink-400" />
+            <span className="flex items-center gap-1.5 bg-[#633D30]/60 border border-[#E8D5C4]/20 rounded-lg px-3 py-1.5 text-[#FFF8F0] font-medium">
+              <Banknote className="w-4 h-4 text-[#F6E3DF]" />
               Cash on Delivery
             </span>
             </div>
           </div>
-          <p>© {new Date().getFullYear()} Daisy Hub. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Jazz Clothing. All rights reserved.</p>
         </div>
       </div>
     </footer>

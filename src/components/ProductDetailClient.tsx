@@ -108,9 +108,9 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left Side: Images for selected color (constrained to 500x500px max) */}
         <div className="lg:col-span-6 flex flex-col items-center lg:items-start space-y-4 w-full">
-          <div className="relative w-full max-w-[500px] h-[360px] sm:h-[440px] lg:h-[500px] max-h-[500px] rounded-3xl overflow-hidden bg-pink-50/60 border border-pink-100 shadow-md">
+          <div className="relative w-full max-w-[500px] h-[360px] sm:h-[440px] lg:h-[500px] max-h-[500px] rounded-3xl overflow-hidden bg-[#F6E3DF]/60 border border-[#E8D5C4] shadow-sm">
             {hasDiscount && (
-              <span className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-full text-xs font-bold bg-pink-600 text-white shadow-md">
+              <span className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#B85C6A] text-white shadow-xs">
                 {discountPercent}% OFF
               </span>
             )}
@@ -130,8 +130,8 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                   onClick={() => setActiveImageIndex(idx)}
                   className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     activeImageIndex === idx
-                      ? "border-pink-600 ring-2 ring-pink-200 scale-102"
-                      : "border-pink-100 hover:border-pink-300 opacity-80 hover:opacity-100"
+                      ? "border-[#B85C6A] ring-2 ring-[#F6E3DF] scale-102"
+                      : "border-[#E8D5C4] hover:border-[#C87980] opacity-80 hover:opacity-100"
                   }`}
                 >
                   <img
@@ -149,28 +149,28 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
         <div className="lg:col-span-6 space-y-6 lg:sticky lg:top-24">
           <div>
             {product.category && (
-              <span className="text-xs font-bold uppercase tracking-wider text-pink-500">
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B85C6A]">
                 {product.category.name}
               </span>
             )}
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mt-1">
+            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#633D30] mt-1">
               {product.name}
             </h1>
-            <p className="text-xs text-stone-400 mt-1">SKU: {product.sku}</p>
+            <p className="text-xs text-[#7A635A] mt-1">SKU: {product.sku}</p>
           </div>
 
           {/* Pricing */}
-          <div className="flex items-baseline gap-3 p-4 rounded-2xl bg-pink-50/50 border border-pink-100">
-            <span className="text-2xl sm:text-3xl font-bold text-pink-600">
+          <div className="flex items-baseline gap-3 p-4 rounded-2xl bg-[#F6E3DF]/60 border border-[#E8D5C4]">
+            <span className="text-2xl sm:text-3xl font-semibold text-[#B85C6A]">
               Rs. {currentPrice.toLocaleString()}
             </span>
             {hasDiscount && (
-              <span className="text-base text-red-500 font-medium line-through decoration-red-500">
+              <span className="text-base text-[#7A635A] font-normal line-through decoration-[#C87980]">
                 Rs. {regularPrice.toLocaleString()}
               </span>
             )}
             {hasDiscount && (
-              <span className="ml-auto text-xs font-semibold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full">
+              <span className="ml-auto text-xs font-semibold text-[#633D30] bg-[#FFFCF8] border border-[#E8D5C4] px-2.5 py-1 rounded-full">
                 Save Rs. {(regularPrice - (offerPrice || 0)).toLocaleString()}
               </span>
             )}
@@ -180,11 +180,11 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
           {colors.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-stone-800">
+                <span className="font-medium text-[#633D30]">
                   Select Variant:{" "}
-                  <span className="text-pink-600 font-bold">{activeColor?.name}</span>
+                  <span className="text-[#B85C6A] font-semibold">{activeColor?.name}</span>
                 </span>
-                <span className="text-xs text-stone-500">{colors.length} options</span>
+                <span className="text-xs text-[#7A635A]">{colors.length} options</span>
               </div>
 
               <div className="flex flex-wrap gap-2.5">
@@ -197,15 +197,15 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                       onClick={() => handleSelectColor(idx)}
                       className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all ${
                         isSelected
-                          ? "bg-pink-50 border-pink-500 text-pink-800 ring-2 ring-pink-200 shadow-xs"
-                          : "bg-white border-stone-200 text-stone-700 hover:border-pink-300"
+                          ? "bg-[#F6E3DF] border-[#B85C6A] text-[#633D30] ring-2 ring-[#E8D5C4]/70"
+                          : "bg-[#FFFCF8] border-[#E8D5C4] text-[#3D302B] hover:border-[#C87980]"
                       }`}
                     >
                       <span>{c.name}</span>
                       {Number(c.quantity ?? product.quantity) <= 0 && (
-                        <span className="text-[10px] text-rose-600">Sold out</span>
+                        <span className="text-[10px] text-[#B84A52]">Sold out</span>
                       )}
-                      {isSelected && <Check className="w-3.5 h-3.5 text-pink-600 ml-1" />}
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#B85C6A] ml-1" />}
                     </button>
                   );
                 })}
@@ -215,24 +215,24 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
 
           {/* Quantity Selector */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-stone-700">Quantity</label>
+            <label className="text-xs font-semibold text-[#633D30]">Quantity</label>
             <div className="flex items-center gap-3">
-              <div className="flex items-center border border-pink-200 rounded-xl bg-white p-1 shadow-2xs">
+              <div className="flex items-center border border-[#E8D5C4] rounded-xl bg-[#FFFCF8] p-1">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="p-2 text-stone-600 hover:text-pink-600 transition rounded-lg hover:bg-pink-50"
+                  className="p-2 text-[#633D30] hover:text-[#B85C6A] transition rounded-lg hover:bg-[#F6E3DF]"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
-                <span className="px-4 text-sm font-bold text-stone-800 min-w-10 text-center">
+                <span className="px-4 text-sm font-semibold text-[#3D302B] min-w-10 text-center">
                   {quantity}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(Math.max(stock, 1), q + 1))}
-                  className="p-2 text-stone-600 hover:text-pink-600 transition rounded-lg hover:bg-pink-50"
+                  className="p-2 text-[#633D30] hover:text-[#B85C6A] transition rounded-lg hover:bg-[#F6E3DF]"
                   aria-label="Increase quantity"
                 >
                   <Plus className="w-4 h-4" />
@@ -240,9 +240,9 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
               </div>
 
               {outOfStock ? (
-                <span className="text-xs text-rose-600 font-medium">Out of stock</span>
+                <span className="text-xs text-[#B84A52] font-medium">Out of stock</span>
               ) : (
-                <span className="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                <span className="text-xs text-emerald-700 font-medium flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> {stock <= 5 ? `Only ${stock} left` : "In Stock & Ready to Ship"}
                 </span>
               )}
@@ -254,8 +254,8 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
             <button
               onClick={handleAddToCart}
               disabled={outOfStock}
-              className={`disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-200 transition-all hover:scale-[1.01] active:scale-[0.99] ${
-                addedAnimation ? "ring-4 ring-pink-300" : ""
+              className={`disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-[#C87980] hover:bg-[#B85C6A] text-white font-medium text-sm flex items-center justify-center gap-2 shadow-xs transition-all active:scale-[0.99] ${
+                addedAnimation ? "ring-4 ring-[#F6E3DF]" : ""
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
@@ -265,16 +265,16 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
             <button
               onClick={handleBuyNow}
               disabled={outOfStock}
-              className="disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-medium text-sm transition-all shadow-md active:scale-[0.99]"
+              className="disabled:opacity-50 disabled:cursor-not-allowed w-full py-3.5 px-6 rounded-2xl bg-[#633D30] hover:bg-[#3D302B] text-[#FFF8F0] font-medium text-sm transition-all shadow-xs active:scale-[0.99]"
             >
               Buy It Now
             </button>
           </div>
 
           {/* Rich Description */}
-          <div className="border-t border-pink-100 pt-6 space-y-2">
-            <h3 className="font-serif font-bold text-stone-900 text-sm">Product Description</h3>
-            <div className="text-sm text-stone-600 leading-relaxed whitespace-pre-line">
+          <div className="border-t border-[#E8D5C4] pt-6 space-y-2">
+            <h3 className="font-serif font-bold text-[#633D30] text-sm">Product Description</h3>
+            <div className="text-sm text-[#3D302B] leading-relaxed whitespace-pre-line">
               {product.description}
             </div>
           </div>
@@ -283,13 +283,13 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
 
       {/* Related Products from same category */}
       {relatedProducts.length > 0 && (
-        <section className="pt-10 border-t border-pink-100 space-y-8">
+        <section className="pt-10 border-t border-[#E8D5C4] space-y-8">
           <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-pink-500">
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B85C6A]">
                 Recommendations
               </span>
-              <h2 className="text-2xl font-serif font-bold text-stone-900 mt-1">
+              <h2 className="text-2xl font-serif font-bold text-[#633D30] mt-1">
                 You May Also Like
               </h2>
             </div>

@@ -1,28 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fff8fa;
-  --foreground: #1c1917;
-  --card: #ffffff;
-  --card-foreground: #1c1917;
-  --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  --primary: #e11d74;
-  --primary-hover: #be1260;
-  --primary-foreground: #ffffff;
-  --primary-light: #fdf2f8;
-  --primary-border: #fbcfe8;
-  --secondary: #fef2f2;
-  --secondary-foreground: #9f1239;
-  --muted: #f5f5f4;
-  --muted-foreground: #78716c;
-  --accent: #f59e0b;
-  --accent-foreground: #ffffff;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #fce7f3;
-  --input: #fce7f3;
-  --ring: #f472b6;
+  --background: #FFF8F0;
+  --foreground: #3D302B;
+  --card: #FFFCF8;
+  --card-foreground: #3D302B;
+  --popover: #FFFCF8;
+  --popover-foreground: #3D302B;
+  --primary: #C87980;
+  --primary-hover: #B85C6A;
+  --primary-foreground: #FFFFFF;
+  --primary-light: #F6E3DF;
+  --primary-border: #E8D5C4;
+  --secondary: #F6E3DF;
+  --secondary-foreground: #633D30;
+  --muted: #F6E3DF;
+  --muted-foreground: #7A635A;
+  --accent: #B85C6A;
+  --accent-foreground: #FFFFFF;
+  --destructive: #B84A52;
+  --destructive-foreground: #FFFFFF;
+  --border: #E8D5C4;
+  --input: #E8D5C4;
+  --ring: #C87980;
   --radius: 0.85rem;
 }
 
@@ -41,7 +41,17 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-sans: var(--font-geist-sans);
+  --color-dusty-rose: #C87980;
+  --color-muted-rose: #B85C6A;
+  --color-cream: #FFF8F0;
+  --color-blush: #F6E3DF;
+  --color-chocolate: #633D30;
+  --color-warm-beige: #E8D5C4;
+  --color-body-text: #3D302B;
+  --color-soft-white: #FFFCF8;
+  --font-sans: var(--font-poppins);
+  --font-serif: var(--font-playfair);
+  --font-script: var(--font-great-vibes);
 }
 
 body {
@@ -51,18 +61,18 @@ body {
   overflow-x: hidden;
 }
 
-/* Glassmorphism effects */
+/* Vintage boutique header & card surfaces */
 .glass-header {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 248, 240, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(251, 207, 232, 0.4);
+  border-bottom: 1px solid rgba(232, 213, 196, 0.85);
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 252, 248, 0.95);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(252, 231, 243, 0.8);
+  border: 1px solid rgba(232, 213, 196, 0.9);
 }
 
 /* Shimmer animations */
@@ -81,14 +91,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #fdf2f8;
+  background: #FFF8F0;
 }
 ::-webkit-scrollbar-thumb {
-  background: #f472b6;
+  background: #C87980;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #db2777;
+  background: #B85C6A;
 }
 
 /* Toasts */

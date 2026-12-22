@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import { Playfair_Display, Poppins, Great_Vibes } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { Navbar } from "@/components/Navbar";
@@ -9,9 +9,10 @@ import { ToastProvider } from "@/components/Toast";
 import { SiteChrome } from "@/components/SiteChrome";
 import { SUPPORT_EMAIL, SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 
-const inter = Inter({
-  variable: "--font-inter",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
 });
 
 const playfair = Playfair_Display({
@@ -19,9 +20,15 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
 });
 
+const greatVibes = Great_Vibes({
+  variable: "--font-great-vibes",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
+  title: "Jazz Clothing | Exclusive Ladies Fashion & Dresses Nepal",
   description: SITE_DESCRIPTION,
   keywords: [
     "ladies fashion Nepal",
@@ -29,7 +36,7 @@ export const metadata: Metadata = {
     "co-ord sets",
     "tops and blouses",
     "online clothing store Nepal",
-    "Daisy Hub",
+    "Jazz Clothing",
   ],
   applicationName: SITE_NAME,
   alternates: { canonical: "/" },
@@ -43,12 +50,12 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     locale: "en_NP",
     url: "/",
-    title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
+    title: "Jazz Clothing | Exclusive Ladies Fashion & Dresses Nepal",
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Daisy Hub | Exclusive Ladies Fashion & Dresses Nepal",
+    title: "Jazz Clothing | Exclusive Ladies Fashion & Dresses Nepal",
     description: SITE_DESCRIPTION,
   },
 };
@@ -69,14 +76,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} h-full`}>
+    <html lang="en" className={`${poppins.variable} ${playfair.variable} ${greatVibes.variable} h-full`}>
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col font-sans bg-[#fff8fa] text-stone-900 selection:bg-pink-100 selection:text-pink-700 antialiased">
+      <body className="min-h-full flex flex-col font-sans bg-[#FFF8F0] text-[#3D302B] selection:bg-[#F6E3DF] selection:text-[#B85C6A] antialiased">
         <ToastProvider>
         <CartProvider>
           <SiteChrome>

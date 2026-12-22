@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding Daisy Hub database...");
+  console.log("Seeding Jazz Clothing database...");
 
   // 1. Categories
   const dressesCategory = await prisma.productCategory.upsert({
@@ -211,7 +211,7 @@ async function main() {
           port: 587,
           user: "",
           pass: "",
-          fromEmail: "orders@daisyhub.com",
+          fromEmail: "orders@jazzclothing.com",
         },
       },
     });

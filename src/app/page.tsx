@@ -11,21 +11,25 @@ interface HomepageSectionConfig {
 }
 
 export default async function HomePage() {
-  // Fetch settings & categories
+  // Fetch settings & categories (gracefully fall back if DB is not yet configured)
   const [settings, categories, allProducts] = await Promise.all([
-    prisma.settings.findFirst(),
-    prisma.productCategory.findMany({
-      where: { showOnHomepage: true },
-      orderBy: { createdAt: "asc" },
-    }),
-    prisma.product.findMany({
-      include: {
-        category: {
-          select: { name: true, slug: true },
+    prisma.settings.findFirst().catch(() => null),
+    prisma.productCategory
+      .findMany({
+        where: { showOnHomepage: true },
+        orderBy: { createdAt: "asc" },
+      })
+      .catch(() => []),
+    prisma.product
+      .findMany({
+        include: {
+          category: {
+            select: { name: true, slug: true },
+          },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
+        orderBy: { createdAt: "desc" },
+      })
+      .catch(() => []),
   ]);
 
   // Convert products into a lookup map
@@ -74,39 +78,78 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="space-y-16 pb-20">
-      {/* Brand Banner */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-b from-pink-100/70 via-pink-50/50 to-transparent pt-16 pb-14 lg:pt-24 lg:pb-20">
-        {/* Aurora blobs + dotted texture (pure CSS) */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="hero-blob absolute -top-24 left-[8%] w-[420px] h-[420px] rounded-full bg-pink-300/40 blur-3xl" />
-          <div className="hero-blob hero-blob-b absolute -top-16 right-[6%] w-[460px] h-[460px] rounded-full bg-rose-200/50 blur-3xl" />
-          <div className="hero-blob hero-blob-c absolute bottom-[-120px] left-[calc(50%-260px)] w-[520px] h-[260px] rounded-full bg-fuchsia-200/40 blur-3xl" />
+    <div className="space-y-16 pb-20 bg-[#FFF8F0]">
+      {/* Vintage Boutique Hero Section */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-[#F6E3DF]/80 via-[#FFF8F0] to-[#FFF8F0] pt-16 pb-16 lg:pt-24 lg:pb-24 border-b border-[#E8D5C4]/70">
+        {/* Subtle vintage floral & ribbon SVG decorative accents */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          {/* Soft blush aura */}
+          <div className="hero-blob absolute -top-24 left-[6%] w-[380px] h-[380px] rounded-full bg-[#F6E3DF]/70 blur-3xl" />
+          <div className="hero-blob hero-blob-b absolute -top-20 right-[4%] w-[420px] h-[420px] rounded-full bg-[#E8D5C4]/45 blur-3xl" />
+
+          {/* Subtle delicate botanical corner flourishes */}
+          <svg
+            className="hidden sm:block absolute top-6 left-6 w-40 h-40 text-[#C87980]/30"
+            viewBox="0 0 160 160"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M16 144C20 96 48 52 104 24" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M40 94C24 88 18 74 20 62C34 66 44 76 40 94Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1" />
+            <path d="M56 70C52 54 60 40 74 36C74 50 68 62 56 70Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1" />
+            <path d="M74 54C88 58 100 54 108 42C96 36 82 40 74 54Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1" />
+            <circle cx="104" cy="24" r="3.5" fill="currentColor" fillOpacity="0.45" />
+            <circle cx="24" cy="116" r="2.5" fill="currentColor" fillOpacity="0.35" />
+            <path d="M12 12H58M12 12V58" stroke="#E8D5C4" strokeWidth="1" />
+          </svg>
+          <svg
+            className="hidden sm:block absolute bottom-6 right-6 w-40 h-40 text-[#C87980]/30 rotate-180"
+            viewBox="0 0 160 160"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path d="M16 144C20 96 48 52 104 24" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M40 94C24 88 18 74 20 62C34 66 44 76 40 94Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1" />
+            <path d="M56 70C52 54 60 40 74 36C74 50 68 62 56 70Z" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1" />
+            <path d="M74 54C88 58 100 54 108 42C96 36 82 40 74 54Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1" />
+            <circle cx="104" cy="24" r="3.5" fill="currentColor" fillOpacity="0.45" />
+            <circle cx="24" cy="116" r="2.5" fill="currentColor" fillOpacity="0.35" />
+            <path d="M12 12H58M12 12V58" stroke="#E8D5C4" strokeWidth="1" />
+          </svg>
+
+          {/* Subtle dot grain */}
           <div
-            className="absolute inset-0 opacity-[0.35]"
+            className="absolute inset-0 opacity-[0.28]"
             style={{
-              backgroundImage: "radial-gradient(rgba(219,39,119,0.18) 1px, transparent 1px)",
-              backgroundSize: "22px 22px",
+              backgroundImage: "radial-gradient(rgba(184,92,106,0.18) 1px, transparent 1px)",
+              backgroundSize: "24px 24px",
               maskImage: "radial-gradient(ellipse at center, black 30%, transparent 75%)",
               WebkitMaskImage: "radial-gradient(ellipse at center, black 30%, transparent 75%)",
             }}
           />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="hero-rise text-5xl sm:text-6xl lg:text-7xl font-serif font-bold text-black tracking-tight">
-            Daisy Hub
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="hero-rise inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFFCF8]/90 border border-[#E8D5C4] text-[#B85C6A] text-[11px] font-medium uppercase tracking-[0.2em] mb-6">
+            <span>Timeless Boutique Couture</span>
+          </div>
+
+          <h1 className="hero-rise text-6xl sm:text-7xl lg:text-8xl font-script font-normal text-[#633D30] leading-[1.08] tracking-normal">
+            Jazz Clothing
           </h1>
 
-          {/* Ornamental divider */}
-          <div className="hero-rise mt-5 flex items-center justify-center gap-3" style={{ animationDelay: "0.12s" }}>
-            <span className="h-px w-16 sm:w-24 bg-gradient-to-r from-transparent to-pink-400" />
-            <Sparkles className="w-4 h-4 text-pink-500" />
-            <span className="h-px w-16 sm:w-24 bg-gradient-to-l from-transparent to-pink-400" />
+          {/* Vintage ribbon-inspired ornamental divider */}
+          <div className="hero-rise mt-4 flex items-center justify-center gap-3" style={{ animationDelay: "0.12s" }}>
+            <span className="h-px w-14 sm:w-24 bg-gradient-to-r from-transparent to-[#C87980]" />
+            <svg width="26" height="12" viewBox="0 0 26 12" fill="none" className="text-[#C87980]">
+              <path d="M13 6C10 2 5 1 2 6C5 11 10 10 13 6ZM13 6C16 2 21 1 24 6C21 11 16 10 13 6Z" stroke="currentColor" strokeWidth="1.2" fill="currentColor" fillOpacity="0.2" />
+              <circle cx="13" cy="6" r="2" fill="#B85C6A" />
+            </svg>
+            <span className="h-px w-14 sm:w-24 bg-gradient-to-l from-transparent to-[#C87980]" />
           </div>
 
           <p
-            className="hero-rise mt-5 text-base sm:text-xl text-black tracking-wide"
+            className="hero-rise mt-5 text-base sm:text-xl font-serif italic text-[#3D302B]/90 tracking-wide max-w-xl mx-auto"
             style={{ animationDelay: "0.24s" }}
           >
             Elegant ladies wear, delivered across Nepal
@@ -118,14 +161,14 @@ export default async function HomePage() {
           >
             <Link
               href="/products"
-              className="group px-9 py-3.5 rounded-full bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white font-medium text-sm flex items-center gap-2 shadow-lg shadow-pink-300/60 transition-all hover:scale-105 hover:shadow-xl hover:shadow-pink-300/70 active:scale-95"
+              className="group px-9 py-3.5 rounded-full bg-[#C87980] hover:bg-[#B85C6A] text-white font-medium text-sm flex items-center gap-2 shadow-sm transition-all active:scale-95"
             >
               <span>Explore</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
               href="/contact"
-              className="px-9 py-3.5 rounded-full bg-white/70 backdrop-blur hover:bg-white text-stone-900 font-medium text-sm border border-pink-200 transition-all shadow-2xs hover:border-pink-400 hover:scale-105 active:scale-95"
+              className="px-9 py-3.5 rounded-full bg-transparent hover:bg-[#F6E3DF]/70 text-[#633D30] font-medium text-sm border border-[#B85C6A] transition-all active:scale-95"
             >
               Contact Us
             </Link>
@@ -137,13 +180,13 @@ export default async function HomePage() {
       {categories.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center space-y-2 mb-10">
-            <span className="text-xs font-bold uppercase tracking-widest text-pink-600">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#B85C6A]">
               Browse by Style
             </span>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900">
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#633D30]">
               Explore Our Curated Categories
             </h2>
-            <div className="w-16 h-1 bg-pink-500 mx-auto rounded-full mt-2" />
+            <div className="w-16 h-0.5 bg-[#C87980] mx-auto rounded-full mt-2" />
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
@@ -151,24 +194,24 @@ export default async function HomePage() {
               <Link
                 key={cat.id}
                 href={`/category/${cat.slug}`}
-                className="group relative rounded-2xl overflow-hidden aspect-[4/5] bg-pink-50 shadow-sm hover:shadow-xl transition-all duration-300 border border-pink-100"
+                className="group relative rounded-2xl overflow-hidden aspect-[4/5] bg-[#F6E3DF] shadow-xs hover:shadow-md transition-all duration-300 border border-[#E8D5C4]"
               >
                 {cat.image ? (
                   <img
                     src={cat.image}
                     alt={cat.name}
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
-                  <div className="w-full h-full bg-pink-100 flex items-center justify-center text-pink-400">
+                  <div className="w-full h-full bg-[#F6E3DF] flex items-center justify-center text-[#C87980]">
                     <Sparkles className="w-8 h-8" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-stone-950/20 to-transparent flex flex-col justify-end p-5 text-white">
-                  <h3 className="font-serif text-lg font-bold group-hover:text-pink-200 transition-colors">
+                <div className="absolute inset-0 bg-gradient-to-t from-[#3D302B]/80 via-[#3D302B]/15 to-transparent flex flex-col justify-end p-5 text-[#FFF8F0]">
+                  <h3 className="font-serif text-lg font-semibold group-hover:text-[#F6E3DF] transition-colors">
                     {cat.name}
                   </h3>
-                  <span className="text-xs text-pink-200/90 font-medium inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  <span className="text-xs text-[#F6E3DF] font-medium inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     Shop Now <ArrowRight className="w-3 h-3" />
                   </span>
                 </div>
@@ -179,10 +222,10 @@ export default async function HomePage() {
           <div className="mt-8 sm:mt-10 text-center">
             <Link
               href="/categories"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-white hover:bg-pink-50 text-pink-700 hover:text-pink-800 font-semibold text-sm border-2 border-pink-200 hover:border-pink-300 transition-all shadow-sm hover:shadow-md hover:scale-105 active:scale-95"
+              className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-[#FFFCF8] hover:bg-[#F6E3DF] text-[#633D30] hover:text-[#B85C6A] font-medium text-sm border border-[#C87980]/70 hover:border-[#B85C6A] transition-all shadow-2xs active:scale-95"
             >
               <span>View All Categories</span>
-              <ArrowRight className="w-4 h-4 text-pink-600" />
+              <ArrowRight className="w-4 h-4 text-[#B85C6A]" />
             </Link>
           </div>
         </section>
@@ -192,18 +235,18 @@ export default async function HomePage() {
       <div id="featured" className="space-y-16">
         {sections.map((section, idx) => (
           <section key={idx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-pink-100 gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-[#E8D5C4] gap-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-pink-500">
-                  Daisy Hub Edit
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B85C6A]">
+                  Jazz Clothing Edit
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#633D30] mt-1">
                   {section.sectionName}
                 </h2>
               </div>
               <Link
                 href="/products"
-                className="text-sm font-semibold text-pink-600 hover:text-pink-700 flex items-center gap-1 hover:translate-x-0.5 transition-transform"
+                className="text-sm font-medium text-[#B85C6A] hover:text-[#633D30] flex items-center gap-1 hover:translate-x-0.5 transition-all"
               >
                 View All Items <ArrowRight className="w-4 h-4" />
               </Link>
@@ -220,27 +263,27 @@ export default async function HomePage() {
 
       {/* Brand Aesthetic Banner */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-pink-600 via-rose-500 to-pink-500 text-white p-8 sm:p-12 lg:p-16 shadow-xl shadow-pink-200">
+        <div className="relative rounded-3xl overflow-hidden bg-[#F6E3DF] border border-[#E8D5C4] text-[#633D30] p-8 sm:p-12 lg:p-16 shadow-xs">
           <div className="max-w-2xl space-y-4">
-            <span className="text-xs uppercase tracking-widest font-bold text-pink-100">
-              The Daisy Hub Experience
+            <span className="text-xs uppercase tracking-[0.2em] font-semibold text-[#B85C6A]">
+              The Jazz Clothing Experience
             </span>
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold leading-tight">
+            <h2 className="text-3xl sm:text-4xl font-serif font-bold leading-tight text-[#633D30]">
               Designed with Delicate Details & Flattering Cuts
             </h2>
-            <p className="text-pink-100 text-sm sm:text-base leading-relaxed">
+            <p className="text-[#3D302B]/85 text-sm sm:text-base leading-relaxed">
               Every outfit is hand-curated to ensure supreme fabric softness, timeless wearability, and a silhouette that makes you shine on every occasion.
             </p>
             <div className="pt-4 flex flex-wrap gap-4">
               <Link
                 href="/track"
-                className="px-6 py-3 rounded-full bg-white text-pink-600 font-semibold text-sm hover:bg-pink-50 transition shadow-sm"
+                className="px-7 py-3 rounded-full bg-[#C87980] hover:bg-[#B85C6A] text-white font-medium text-sm transition shadow-2xs"
               >
                 Track An Order
               </Link>
               <a
                 href="#featured"
-                className="px-6 py-3 rounded-full bg-pink-700/50 border border-white/30 text-white font-semibold text-sm hover:bg-pink-700 transition"
+                className="px-7 py-3 rounded-full bg-[#FFFCF8] border border-[#C87980] text-[#633D30] font-medium text-sm hover:bg-[#E8D5C4]/50 transition"
               >
                 Browse Catalog
               </a>

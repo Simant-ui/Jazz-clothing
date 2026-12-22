@@ -29,8 +29,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { email, password } = body;
 
-    const envAdminEmail = (process.env.ADMIN_EMAIL || "admin@daisyhub.com").trim().toLowerCase();
-    const envAdminPassword = process.env.ADMIN_PASSWORD || "daisyhubadmin";
+    const envAdminEmail = (process.env.ADMIN_EMAIL || "santoshkingsahani95@gmail.com").trim().toLowerCase();
+    const envAdminPassword = process.env.ADMIN_PASSWORD || "P@ss-W0rd";
 
     const inputEmail = (email || "").trim().toLowerCase();
     const inputPassword = password || "";

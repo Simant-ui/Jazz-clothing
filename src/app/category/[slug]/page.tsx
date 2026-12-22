@@ -18,10 +18,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     where: { slug },
     select: { name: true, image: true },
   });
-  if (!category) return { title: "Category Not Found | Daisy Hub", robots: { index: false } };
+  if (!category) return { title: "Category Not Found | Jazz Clothing", robots: { index: false } };
 
-  const title = `${category.name} | Shop Online in Nepal | Daisy Hub`;
-  const description = `Shop ${category.name} at Daisy Hub. Fast delivery across Nepal, Fonepay and cash on delivery.`;
+  const title = `${category.name} | Shop Online in Nepal | Jazz Clothing`;
+  const description = `Shop ${category.name} at Jazz Clothing. Fast delivery across Nepal, Fonepay and cash on delivery.`;
   const images = category.image ? [category.image] : undefined;
   return {
     title,
@@ -76,15 +76,15 @@ export default async function CategoryPage({ params }: PageProps) {
           ]}
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-pink-100 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-[#E8D5C4] gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-pink-500">
-              Daisy Hub Collection
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B85C6A]">
+              Jazz Clothing Collection
             </span>
-            <h1 className="text-3xl font-serif font-bold text-stone-900 mt-1">
+            <h1 className="text-3xl font-serif font-bold text-[#633D30] mt-1">
               {category.name}
             </h1>
-            <p className="text-xs text-stone-500 mt-1">
+            <p className="text-xs text-[#7A635A] mt-1">
               Showing {productList.length} handcrafted pieces
             </p>
           </div>
@@ -94,11 +94,11 @@ export default async function CategoryPage({ params }: PageProps) {
       {/* Grid */}
       {productList.length === 0 ? (
         <div className="py-20 text-center">
-          <div className="w-16 h-16 rounded-full bg-pink-50 text-pink-400 flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 rounded-full bg-[#F6E3DF] text-[#C87980] flex items-center justify-center mx-auto mb-4">
             <Sparkles className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-medium text-stone-800">No products found in this category</h3>
-          <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
+          <h3 className="text-lg font-medium text-[#633D30]">No products found in this category</h3>
+          <p className="text-xs text-[#7A635A] mt-1 max-w-sm mx-auto">
             We are currently crafting new designs for this collection. Please check back soon!
           </p>
         </div>

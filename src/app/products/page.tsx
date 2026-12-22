@@ -7,29 +7,33 @@ import type { Metadata } from "next";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Shop All Styles & Search Catalog | Daisy Hub",
+  title: "Shop All Styles & Search Catalog | Jazz Clothing",
   description:
     "Explore our complete couture catalog. Filter dresses, co-ords, tops, and trousers by category and price range.",
 };
 
 export default async function ProductsPage() {
   const [categoriesData, productsData] = await Promise.all([
-    prisma.productCategory.findMany({
-      orderBy: { name: "asc" },
-      include: {
-        _count: {
-          select: { products: true },
+    prisma.productCategory
+      .findMany({
+        orderBy: { name: "asc" },
+        include: {
+          _count: {
+            select: { products: true },
+          },
         },
-      },
-    }),
-    prisma.product.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        category: {
-          select: { name: true, slug: true },
+      })
+      .catch(() => []),
+    prisma.product
+      .findMany({
+        orderBy: { createdAt: "desc" },
+        include: {
+          category: {
+            select: { name: true, slug: true },
+          },
         },
-      },
-    }),
+      })
+      .catch(() => []),
   ]);
 
   const categories: CategoryOption[] = categoriesData.map((cat) => ({

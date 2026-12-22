@@ -25,9 +25,9 @@ const DURATION = 3500;
 const EXIT_MS = 250;
 
 const STYLES: Record<ToastType, { icon: typeof Info; accent: string; bar: string; iconBg: string }> = {
-  success: { icon: CheckCircle2, accent: "text-emerald-600", bar: "bg-emerald-500", iconBg: "bg-emerald-50" },
-  error: { icon: AlertCircle, accent: "text-rose-600", bar: "bg-rose-500", iconBg: "bg-rose-50" },
-  info: { icon: Info, accent: "text-pink-600", bar: "bg-pink-500", iconBg: "bg-pink-50" },
+  success: { icon: CheckCircle2, accent: "text-emerald-700", bar: "bg-emerald-600", iconBg: "bg-emerald-50" },
+  error: { icon: AlertCircle, accent: "text-[#B84A52]", bar: "bg-[#B84A52]", iconBg: "bg-[#F6E3DF]" },
+  info: { icon: Info, accent: "text-[#B85C6A]", bar: "bg-[#C87980]", iconBg: "bg-[#F6E3DF]" },
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -82,18 +82,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role={t.type === "error" ? "alert" : "status"}
-              className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 rounded-2xl bg-white border border-stone-200 shadow-xl shadow-stone-900/10 pl-4 pr-3 py-3.5 ${
+              className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 rounded-2xl bg-[#FFFCF8] border border-[#E8D5C4] shadow-lg shadow-[#3D302B]/10 pl-4 pr-3 py-3.5 ${
                 t.leaving ? "toast-out" : "toast-in"
               }`}
             >
               <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${iconBg} ${accent}`}>
                 <Icon className="w-4 h-4" />
               </span>
-              <p className="flex-1 text-sm font-medium text-stone-800 pt-1 break-words">{t.message}</p>
+              <p className="flex-1 text-sm font-medium text-[#3D302B] pt-1 break-words">{t.message}</p>
               <button
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss"
-                className="p-1 rounded-md text-stone-400 hover:text-stone-700 hover:bg-stone-100 cursor-pointer"
+                className="p-1 rounded-md text-[#7A635A] hover:text-[#633D30] hover:bg-[#F6E3DF] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

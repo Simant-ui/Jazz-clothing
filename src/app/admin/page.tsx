@@ -627,7 +627,7 @@ export default function AdminDashboardPage() {
         toast.error("No orders found matching the selected filters to export.");
         return;
       }
-      exportOrdersToExcel(items, "daisy_hub_orders");
+      exportOrdersToExcel(items, "jazz_clothing_orders");
       toast.success(`Exported ${items.length} order${items.length === 1 ? "" : "s"} to Excel!`);
     } catch (err: any) {
       console.error("Export error", err);
@@ -745,7 +745,7 @@ export default function AdminDashboardPage() {
               <Lock className="w-7 h-7" />
             </div>
             <h1 className="text-2xl font-serif font-bold text-stone-900 pt-2">
-              Daisy Hub Super Admin
+              Jazz Clothing Super Admin
             </h1>
             <p className="text-xs text-stone-500">
               Enter your master admin credentials configured in your environment.
@@ -769,7 +769,7 @@ export default function AdminDashboardPage() {
                 required
                 value={loginEmailInput}
                 onChange={(e) => setLoginEmailInput(e.target.value)}
-                placeholder="admin@daisyhub.com"
+                placeholder="santoshkingsahani95@gmail.com"
                 className="w-full px-4 py-3 rounded-xl border border-pink-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-300 focus:border-pink-500 transition"
               />
             </div>
@@ -1825,7 +1825,7 @@ export default function AdminDashboardPage() {
               <div className="py-12 text-center text-stone-500 space-y-2">
                 <LayoutTemplate className="w-10 h-10 text-pink-300 mx-auto" />
                 <p className="text-sm font-medium">No homepage sections created yet.</p>
-                <p className="text-xs text-stone-400">Click "Create Section" to add your first curated section.</p>
+                <p className="text-xs text-stone-400">Click &ldquo;Create Section&rdquo; to add your first curated section.</p>
               </div>
             ) : (
               <div className="space-y-8">
@@ -1887,7 +1887,7 @@ export default function AdminDashboardPage() {
                     {/* Products in this section (ordered) */}
                     {sec.productIds.length === 0 ? (
                       <div className="py-6 text-center text-xs text-stone-400 bg-white rounded-xl border border-dashed border-pink-200">
-                        No products added yet. Click "+ Add Products" above to pick items for this section.
+                        No products added yet. Click &ldquo;+ Add Products&rdquo; above to pick items for this section.
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -1967,10 +1967,10 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center justify-between pb-3 border-b border-pink-100">
                   <div>
                     <h2 className="text-lg font-serif font-bold text-stone-900">
-                      Add Products to "{homepageSections[activeSectionForProductPick]?.sectionName}"
+                      Add Products to &ldquo;{homepageSections[activeSectionForProductPick]?.sectionName}&rdquo;
                     </h2>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      Click "Add" on any product from your catalog to include it in this section.
+                      Click &ldquo;Add&rdquo; on any product from your catalog to include it in this section.
                     </p>
                   </div>
                   <button
@@ -2464,8 +2464,8 @@ export default function AdminDashboardPage() {
                       ["port", "Port", "number", "587"],
                       ["user", "Username", "text", ""],
                       ["pass", "Password", "password", ""],
-                      ["fromEmail", "From Email", "text", "no-reply@daisyhub.com"],
-                      ["adminEmail", "Admin Email (receives messages)", "text", "admin@daisyhub.com"],
+                      ["fromEmail", "From Email", "text", "no-reply@jazzclothing.com"],
+                      ["adminEmail", "Admin Email (receives messages)", "text", "santoshkingsahani95@gmail.com"],
                     ] as const
                   ).map(([key, label, type, placeholder]) => (
                     <div key={key}>
