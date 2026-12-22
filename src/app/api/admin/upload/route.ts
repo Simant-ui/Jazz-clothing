@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { createHash, randomUUID } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
+import { createHash } from "crypto";
 import { isAdminAuthenticated } from "@/lib/adminSession";
-import { IMAGE_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, UPLOAD_DIR } from "@/lib/uploads";
+import { IMAGE_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/uploads";
+
+export const runtime = "nodejs";
 
 async function uploadToCloudinary(file: File, cloudName: string, apiKey: string, apiSecret: string) {
   const timestamp = Math.floor(Date.now() / 1000).toString();
@@ -26,12 +26,29 @@ async function uploadToCloudinary(file: File, cloudName: string, apiKey: string,
   if (!res.ok || !data.secure_url) {
     throw new Error(data?.error?.message || "Cloudinary upload failed");
   }
-  return data.secure_url as string;
+  return {
+    url: data.secure_url as string,
+    publicId: (data.public_id as string) || "",
+  };
 }
 
 export async function POST(req: Request) {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return NextResponse.json(
+      {
+        error:
+          "Cloudinary is not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in your environment variables.",
+      },
+      { status: 500 }
+    );
   }
 
   try {
@@ -41,19 +58,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No files uploaded" }, { status: 400 });
     }
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-    const useCloudinary = Boolean(cloudName && apiKey && apiSecret);
-
-    if (!useCloudinary) {
-      await mkdir(UPLOAD_DIR, { recursive: true });
-    }
-
     const urls: string[] = [];
+    const assets: Array<{ url: string; publicId: string }> = [];
     const errors: string[] = [];
 
-    // Validate each file on its own: valid ones are saved, invalid ones are reported back.
+    // Validate each file on its own: valid ones are uploaded to Cloudinary, invalid ones are reported back.
     for (const file of files) {
       const ext = IMAGE_TYPES[file.type];
       if (!ext) {
@@ -64,22 +73,17 @@ export async function POST(req: Request) {
         errors.push(`${file.name} is larger than ${MAX_UPLOAD_LABEL}.`);
         continue;
       }
-      if (useCloudinary) {
-        try {
-          const secureUrl = await uploadToCloudinary(file, cloudName!, apiKey!, apiSecret!);
-          urls.push(secureUrl);
-        } catch (err: any) {
-          errors.push(`${file.name}: ${err?.message || "upload failed"}`);
-        }
-      } else {
-        const name = `${randomUUID()}${ext}`;
-        await writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
-        urls.push(`/uploads/${name}`);
+      try {
+        const asset = await uploadToCloudinary(file, cloudName, apiKey, apiSecret);
+        urls.push(asset.url);
+        assets.push(asset);
+      } catch (err: any) {
+        errors.push(`${file.name}: ${err?.message || "upload failed"}`);
       }
     }
 
-    return NextResponse.json({ urls, errors });
+    return NextResponse.json({ urls, assets, errors });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error?.message || "Upload failed" }, { status: 500 });
   }
 }
